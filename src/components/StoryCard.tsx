@@ -125,9 +125,9 @@ export function StoryCard({
         <p className="mt-2 text-xs text-mist-dim">
           {article.authorName} · {formatDate(article.date)}
         </p>
-        {showDek && (
+        {showDek && article.subtitle && (
           <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-mist-muted">
-            {article.dek}
+            {article.subtitle}
           </p>
         )}
       </Link>

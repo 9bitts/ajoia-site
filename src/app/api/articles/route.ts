@@ -126,6 +126,7 @@ export async function POST(req: Request) {
       data: {
         title: data.title,
         dek: data.dek,
+        showDek: Boolean(data.showDek),
         body: sanitizeStoredBody(data.body),
         section: data.section,
         secondarySections,

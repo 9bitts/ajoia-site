@@ -30,6 +30,7 @@ type ArticleStatusValue = "DRAFT" | "PENDING" | "PUBLISHED";
 type ArticleFormValues = {
   title: string;
   dek: string;
+  showDek: boolean;
   body: string;
   section: string;
   status: ArticleStatusValue;
@@ -254,25 +255,42 @@ export function ArticleForm({
           />
         </label>
 
-        <label className="block">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-            Linha fina (dek)
-          </span>
-          <textarea
-            value={form.dek}
-            onChange={(e) => setForm({ ...form, dek: e.target.value })}
-            rows={2}
-            className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
-          />
-          <FieldLength
-            value={fitSearchText(
-              form.seoDescription.trim() || form.dek.trim(),
-              SEO_DESCRIPTION_MAX
-            )}
-            min={SEO_DESCRIPTION_MIN}
-            max={SEO_DESCRIPTION_MAX}
-          />
-        </label>
+        <div className="block">
+          <label className="block">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
+              Subtítulo
+            </span>
+            <textarea
+              value={form.dek}
+              onChange={(e) => setForm({ ...form, dek: e.target.value })}
+              rows={2}
+              className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+            />
+            <FieldLength
+              value={fitSearchText(
+                form.seoDescription.trim() || form.dek.trim(),
+                SEO_DESCRIPTION_MAX
+              )}
+              min={SEO_DESCRIPTION_MIN}
+              max={SEO_DESCRIPTION_MAX}
+            />
+          </label>
+          <label className="mt-3 flex items-start gap-3 text-sm text-white">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={form.showDek}
+              onChange={(e) => setForm({ ...form, showDek: e.target.checked })}
+            />
+            <span>
+              Exibir subtítulo na notícia.
+              <span className="mt-1 block text-xs text-mist-dim">
+                Sem esta opção, o subtítulo fica fora da página. O texto
+                continua valendo como descrição no Google.
+              </span>
+            </span>
+          </label>
+        </div>
 
         <SectionPicker
           value={form.section}
@@ -482,7 +500,7 @@ export function ArticleForm({
               fitSearchText(
                 form.seoDescription.trim() || form.dek.trim(),
                 SEO_DESCRIPTION_MAX
-              ) || "A linha-fina aparece aqui como descrição."
+              ) || "O subtítulo aparece aqui como descrição."
             }
             slug={
               mode === "edit"

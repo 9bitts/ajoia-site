@@ -19,6 +19,7 @@ export type PublicArticle = {
   slug: string;
   title: string;
   dek: string;
+  subtitle: string;
   body: string[];
   html: string;
   section: SectionSlug;
@@ -72,6 +73,7 @@ export function mapArticle(article: ArticleWithAuthor): PublicArticle {
     slug: article.slug,
     title: article.title,
     dek: presentableDek(article.dek, article.body),
+    subtitle: article.showDek ? article.dek.replace(/\s+/g, " ").trim() : "",
     html: sanitizeArticleHtml(
       normalizeArticleHtml(article.body),
       article.title

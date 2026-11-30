@@ -59,6 +59,7 @@ export default async function EditArticlePage({ params }: Props) {
           initial={{
             title: source.title,
             dek: source.dek,
+            showDek: source.showDek,
             body: source.body,
             section: source.section,
             status: article.status,

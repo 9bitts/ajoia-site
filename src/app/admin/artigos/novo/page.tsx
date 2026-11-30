@@ -28,6 +28,7 @@ export default async function NewArticlePage() {
           initial={{
             title: "",
             dek: "",
+            showDek: false,
             body: "",
             section: "politica",
             status: "DRAFT",

@@ -46,6 +46,7 @@ model Article {
   slug        String        @unique
   title       String
   dek         String        @default("")
+  showDek     Boolean       @default(false)
   body        String
   section     String
   status      ArticleStatus @default(DRAFT)
@@ -81,6 +82,7 @@ model ArticleRevision {
   article        Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
   title          String
   dek            String   @default("")
+  showDek        Boolean  @default(false)
   body           String
   section        String
   slug           String

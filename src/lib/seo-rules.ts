@@ -37,7 +37,7 @@ export function publishSeoError(input: {
 }) {
   if (input.status !== "PUBLISHED") return null;
   if (!input.dek.trim()) {
-    return "A linha-fina entra como descrição no Google. Preencha antes de publicar.";
+    return "O subtítulo entra como descrição no Google. Preencha antes de publicar.";
   }
   if (!input.imageAlt.trim()) {
     return "Descreva a imagem de capa antes de publicar. Esse texto é o alt da foto.";

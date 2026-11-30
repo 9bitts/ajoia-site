@@ -101,6 +101,7 @@ export async function PUT(req: Request, { params }: Params) {
         articleId: id,
         title: data.title,
         dek: data.dek,
+        showDek: Boolean(data.showDek),
         body,
         section: data.section,
         slug: proposedSlug,
@@ -115,6 +116,7 @@ export async function PUT(req: Request, { params }: Params) {
       update: {
         title: data.title,
         dek: data.dek,
+        showDek: Boolean(data.showDek),
         body,
         section: data.section,
         slug: proposedSlug,
@@ -211,6 +213,7 @@ export async function PUT(req: Request, { params }: Params) {
       data: {
         title: data.title,
         dek: data.dek,
+        showDek: Boolean(data.showDek),
         body,
         section: data.section,
         secondarySections,

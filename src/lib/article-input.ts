@@ -3,6 +3,7 @@ import { z } from "zod";
 export const articleInputSchema = z.object({
   title: z.string().trim().min(3).max(300),
   dek: z.string().max(2000).default(""),
+  showDek: z.boolean().optional(),
   body: z.string().trim().min(10).max(400_000),
   section: z.string().max(40),
   status: z.enum(["DRAFT", "PENDING", "PUBLISHED"]),
@@ -36,7 +37,7 @@ export function articleInputError(error: z.ZodError) {
   if (field === "title") return "O título precisa ter pelo menos 3 caracteres.";
   if (field === "body") return "Escreva o texto da matéria antes de salvar.";
   if (field === "section") return "Escolha uma seção.";
-  if (field === "dek") return "A linha-fina passou do limite.";
+  if (field === "dek") return "O subtítulo passou do limite.";
   if (field === "seoTitle") return "O título do Google passou do limite.";
   if (field === "seoDescription") return "A descrição do Google passou do limite.";
   if (field === "imageAlt") return "A descrição da imagem passou do limite.";

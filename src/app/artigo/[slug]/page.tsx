@@ -84,9 +84,11 @@ export default async function ArticlePage({ params }: Props) {
             <h1 className="mt-3 font-display text-[1.85rem] leading-[1.08] text-[var(--text)] sm:text-4xl md:text-5xl">
               {article.title}
             </h1>
-            <p className="mt-5 font-serif text-lg leading-relaxed text-mist-muted md:text-xl">
-              {article.dek}
-            </p>
+            {article.subtitle && (
+              <p className="mt-5 font-serif text-lg leading-relaxed text-mist-muted md:text-xl">
+                {article.subtitle}
+              </p>
+            )}
             <p className="mt-6 border-t border-[var(--line)] pt-4 text-sm text-mist-dim">
               Por{" "}
               <Link
