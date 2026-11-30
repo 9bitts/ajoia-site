@@ -5,6 +5,7 @@ import { youtubeEmbedUrl } from "@/lib/youtube";
 import { IMAGE_MAX_LABEL, VIDEO_MAX_LABEL, fileTooLargeMessage } from "@/lib/upload-limits";
 import { uploadMedia } from "@/lib/upload-client";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
+import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 
 function escapeHtml(value: string) {
   return value
@@ -136,6 +137,7 @@ export function BodyField({
         <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
           No meio do texto
         </p>
+        <ImagePrepNote kind="inline" />
         <p className="text-xs text-mist-dim">
           A foto ou o vídeo entra onde estiver o cursor. Foto até {IMAGE_MAX_LABEL}.
           Vídeo enviado até {VIDEO_MAX_LABEL}; um vídeo maior entra pelo link do

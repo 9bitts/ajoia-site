@@ -22,6 +22,7 @@ import { slugify } from "@/lib/slug";
 import { uploadMedia } from "@/lib/upload-client";
 import { BodyField } from "@/components/admin/BodyField";
 import { GalleryFields } from "@/components/admin/GalleryFields";
+import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 import type { GalleryItem } from "@/lib/gallery";
 
 type ArticleStatusValue = "DRAFT" | "PENDING" | "PUBLISHED";
@@ -327,6 +328,9 @@ export function ArticleForm({
           <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
             Imagem de capa
           </p>
+          <div className="mt-2">
+            <ImagePrepNote kind="cover" />
+          </div>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="relative aspect-[16/10] w-full max-w-md overflow-hidden border border-white/10 bg-ink-soft">
               {form.imageUrl ? (
