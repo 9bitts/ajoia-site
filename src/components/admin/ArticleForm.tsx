@@ -360,23 +360,42 @@ export function ArticleForm({
         />
 
         {isAdmin && (
-          <label className="flex items-start gap-3 border border-white/15 bg-black/40 px-4 py-3 text-sm text-white">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={form.principal}
-              onChange={(e) =>
-                setForm({ ...form, principal: e.target.checked })
-              }
-            />
-            <span>
-              Manchete grande da capa.
-              <span className="mt-1 block text-xs text-mist-dim">
-                Ocupa o destaque grande da página inicial quando estiver
-                publicada. A seção da matéria continua no ar.
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-start gap-3 border border-white/15 bg-black/40 px-4 py-3 text-sm text-white">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={form.featured}
+                onChange={(e) =>
+                  setForm({ ...form, featured: e.target.checked })
+                }
+              />
+              <span>
+                Em destaque.
+                <span className="mt-1 block text-xs text-mist-dim">
+                  A faixa do topo da página inicial. Fica até outra matéria
+                  publicada ser marcada no lugar.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+            <label className="flex items-start gap-3 border border-white/15 bg-black/40 px-4 py-3 text-sm text-white">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={form.principal}
+                onChange={(e) =>
+                  setForm({ ...form, principal: e.target.checked })
+                }
+              />
+              <span>
+                Manchete grande da capa.
+                <span className="mt-1 block text-xs text-mist-dim">
+                  A notícia maior. Fica até outra matéria publicada ser marcada
+                  no lugar.
+                </span>
+              </span>
+            </label>
+          </div>
         )}
 
         <BodyField
@@ -553,37 +572,17 @@ export function ArticleForm({
         </div>
 
         {isAdmin && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex items-start gap-2 text-sm text-mist-muted">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={form.featured}
-                onChange={(e) =>
-                  setForm({ ...form, featured: e.target.checked })
-                }
-              />
-              <span>
-                Faixa do topo da capa.
-                <span className="mt-1 block text-xs text-mist-dim">
-                  Aparece na faixa acima da manchete. Só uma matéria publicada
-                  ocupa esse lugar. Sem nenhuma marcada, a faixa mostra a
-                  notícia mais nova.
-                </span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2 text-sm text-mist-muted">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={form.breaking}
-                onChange={(e) =>
-                  setForm({ ...form, breaking: e.target.checked })
-                }
-              />
-              <span>Selo “Em destaque” na manchete grande.</span>
-            </label>
-          </div>
+          <label className="flex items-start gap-2 text-sm text-mist-muted">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={form.breaking}
+              onChange={(e) =>
+                setForm({ ...form, breaking: e.target.checked })
+              }
+            />
+            <span>Selo na manchete grande, ao lado da seção.</span>
+          </label>
         )}
       </div>
 

@@ -126,9 +126,7 @@ export async function getTickerArticle() {
     include: { author: true },
     orderBy: { updatedAt: "desc" },
   });
-  if (featured) return mapArticle(featured);
-  const latest = await getLatestArticles(1);
-  return latest[0] ?? null;
+  return featured ? mapArticle(featured) : null;
 }
 
 export async function getMoreArticles(offset: number, excludeSlug?: string) {
