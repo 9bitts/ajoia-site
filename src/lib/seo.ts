@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/data/site";
+import { sectionHref, siteConfig } from "@/data/site";
 import type { PublicArticle } from "@/lib/articles";
 import { fitSearchText, fitSearchTitle, SEO_DESCRIPTION_MAX } from "@/lib/seo-rules";
 import { sectionMeta, type SectionSlug } from "@/lib/sections";
@@ -169,7 +169,7 @@ export function articleJsonLd(article: PublicArticle) {
             "@type": "ListItem",
             position: 2,
             name: section.label,
-            item: absoluteUrl(`/secao/${article.section}`),
+            item: absoluteUrl(sectionHref(article.section)),
           },
           { "@type": "ListItem", position: 3, name: article.title, item: pageUrl },
         ],
@@ -200,7 +200,7 @@ export function articleJsonLd(article: PublicArticle) {
 export function sectionJsonLd(section: SectionSlug) {
   const meta = sectionMeta[section];
   const url = siteUrl();
-  const pageUrl = absoluteUrl(`/secao/${section}`);
+  const pageUrl = absoluteUrl(sectionHref(section));
   return {
     "@context": "https://schema.org",
     "@graph": [

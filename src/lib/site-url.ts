@@ -8,6 +8,7 @@ export function siteUrl() {
 export function absoluteUrl(path: string) {
   if (/^https?:\/\//i.test(path)) return path;
   const normalized = path.startsWith("/") ? path : `/${path}`;
+  if (normalized === "/") return siteUrl();
   return `${siteUrl()}${normalized}`;
 }
 

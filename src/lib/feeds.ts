@@ -1,4 +1,4 @@
-import { siteConfig } from "@/data/site";
+import { sectionHref, siteConfig } from "@/data/site";
 import { getFeedArticles } from "@/lib/articles";
 import { sectionMeta, type SectionSlug } from "@/lib/sections";
 import { absoluteUrl, siteUrl } from "@/lib/site-url";
@@ -13,7 +13,7 @@ export async function renderFeed(section?: SectionSlug) {
     ? sectionMeta[section].description
     : siteConfig.description;
   const selfPath = section ? `/secao/${section}/feed.xml` : "/feed.xml";
-  const link = section ? absoluteUrl(`/secao/${section}`) : siteUrl();
+  const link = section ? absoluteUrl(sectionHref(section)) : siteUrl();
 
   const items = articles
     .map((article) => {

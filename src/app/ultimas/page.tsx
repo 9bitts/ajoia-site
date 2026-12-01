@@ -2,18 +2,22 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageNumbers } from "@/components/PageNumbers";
 import { StoryCard } from "@/components/StoryCard";
-import { archivePage, getPublishedPage } from "@/lib/articles";
+import { archivePage, archivePath, getPublishedPage } from "@/lib/articles";
 import { pageMetadata } from "@/lib/seo";
-
-export const metadata = pageMetadata({
-  title: "Últimas",
-  description: "Todas as publicações recentes da Ajoia Brasil.",
-  path: "/ultimas",
-});
 
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ page?: string }> };
+
+export async function generateMetadata({ searchParams }: Props) {
+  const page = archivePage((await searchParams).page);
+  const path = archivePath("/ultimas", page);
+  return pageMetadata({
+    title: page > 1 ? `Últimas — página ${page}` : "Últimas",
+    description: "Todas as publicações recentes da Ajoia Brasil.",
+    path,
+  });
+}
 
 export default async function UltimasPage({ searchParams }: Props) {
   const requested = archivePage((await searchParams).page);

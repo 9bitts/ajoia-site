@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { PageNumbers } from "@/components/PageNumbers";
 import { StoryCard } from "@/components/StoryCard";
-import { navSections, siteConfig } from "@/data/site";
-import { archivePage, getPublishedPage } from "@/lib/articles";
+import { navSections, sectionHref, siteConfig } from "@/data/site";
+import { archivePage, archivePath, getPublishedPage } from "@/lib/articles";
 import { sectionJsonLd, shareImage } from "@/lib/seo";
 import {
   isSectionSlug,
@@ -23,15 +23,18 @@ export function generateStaticParams() {
   return navSections.map((section) => ({ slug: section.slug }));
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   if (!isSectionSlug(slug)) return { title: "Seção" };
   const meta = sectionMeta[slug];
+  const page = archivePage((await searchParams).page);
+  const path = archivePath(sectionHref(slug), page);
+  const title = page > 1 ? `${meta.label} — página ${page}` : meta.label;
   return {
-    title: meta.label,
+    title,
     description: meta.description,
     alternates: {
-      canonical: `/secao/${slug}`,
+      canonical: path,
       types: {
         "application/rss+xml": [
           { url: `/secao/${slug}/feed.xml`, title: meta.label },
@@ -39,9 +42,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     },
     openGraph: {
-      title: meta.label,
+      title,
       description: meta.description,
-      url: `/secao/${slug}`,
+      url: path,
       locale: "pt_BR",
       type: "website",
       siteName: siteConfig.name,
@@ -57,7 +60,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
   const meta = sectionMeta[section];
   const requested = archivePage((await searchParams).page);
   const result = await getPublishedPage({ page: requested, section });
-  const path = `/secao/${section}`;
+  const path = sectionHref(section);
   if (requested > result.pages) {
     redirect(result.pages <= 1 ? path : `${path}?page=${result.pages}`);
   }

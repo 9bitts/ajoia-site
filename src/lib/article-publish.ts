@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
+import { sectionHref } from "@/data/site";
 import { pingIndexNow } from "@/lib/indexnow";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -59,7 +60,7 @@ export function syncArticleSurfaces(opts: {
 
   const urls = [
     absoluteUrl(`/artigo/${opts.slug}`),
-    absoluteUrl(`/secao/${opts.section}`),
+    absoluteUrl(sectionHref(opts.section)),
   ];
   if (opts.previousSlug && opts.previousSlug !== opts.slug) {
     urls.push(absoluteUrl(`/artigo/${opts.previousSlug}`));

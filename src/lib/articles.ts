@@ -219,6 +219,11 @@ export function archivePage(value: string | undefined) {
   return Math.min(Math.floor(page), 500);
 }
 
+/** Cada página do arquivo tem a própria URL canônica. A página 1 fica sem query. */
+export function archivePath(path: string, page: number) {
+  return page > 1 ? `${path}?page=${page}` : path;
+}
+
 export async function getPublishedPage(opts: {
   page: number;
   section?: SectionSlug;

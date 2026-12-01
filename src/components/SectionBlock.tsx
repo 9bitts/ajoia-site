@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { PublicArticle } from "@/lib/articles";
-import type { SectionSlug } from "@/lib/sections";
-import { sectionMeta } from "@/lib/sections";
+import { sectionHref } from "@/data/site";
+import { sectionMeta, type SectionSlug } from "@/lib/sections";
 import { StoryCard } from "./StoryCard";
 
 type Props = {
@@ -21,7 +21,7 @@ export function SectionBlock({ section, articles }: Props) {
           {meta.label}
         </h2>
         <Link
-          href={`/secao/${section}`}
+          href={sectionHref(section)}
           className="inline-flex min-h-11 shrink-0 items-center text-xs font-bold uppercase tracking-[0.14em] text-gold"
         >
           Ver seção →

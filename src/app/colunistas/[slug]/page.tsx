@@ -5,7 +5,7 @@ import { ColumnistAvatar } from "@/components/ColumnistAvatar";
 import { JsonLd } from "@/components/JsonLd";
 import { PageNumbers } from "@/components/PageNumbers";
 import { StoryCard } from "@/components/StoryCard";
-import { archivePage, getColumnistBySlug, getPublishedPage } from "@/lib/articles";
+import { archivePage, archivePath, getColumnistBySlug, getPublishedPage } from "@/lib/articles";
 import { siteConfig } from "@/data/site";
 import { columnistJsonLd, shareImage } from "@/lib/seo";
 
@@ -16,18 +16,21 @@ type Props = {
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const columnist = await getColumnistBySlug(slug);
   if (!columnist) return { title: "Colunista" };
+  const page = archivePage((await searchParams).page);
+  const path = archivePath(`/colunistas/${columnist.slug}`, page);
+  const title = page > 1 ? `${columnist.name} — página ${page}` : columnist.name;
   return {
-    title: columnist.name,
+    title,
     description: columnist.bio,
-    alternates: { canonical: `/colunistas/${columnist.slug}` },
+    alternates: { canonical: path },
     openGraph: {
-      title: columnist.name,
+      title,
       description: columnist.bio,
-      url: `/colunistas/${columnist.slug}`,
+      url: path,
       locale: "pt_BR",
       type: "website",
       siteName: siteConfig.name,

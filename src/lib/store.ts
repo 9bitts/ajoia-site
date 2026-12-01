@@ -96,7 +96,10 @@ export async function publishedBySlugs(slugs: string[]) {
 
 export async function listStoreSitemapPaths() {
   const [categories, items] = await Promise.all([
-    prisma.storeCategory.findMany({ select: { slug: true } }),
+    prisma.storeCategory.findMany({
+      where: { items: { some: { status: "PUBLISHED" } } },
+      select: { slug: true },
+    }),
     prisma.storeItem.findMany({
       where: { status: "PUBLISHED" },
       select: { slug: true },
@@ -104,7 +107,6 @@ export async function listStoreSitemapPaths() {
   ]);
   return [
     "/livraria",
-    "/livraria/busca",
     ...categories.map((category) => `/livraria/c/${category.slug}`),
     ...items.map((item) => `/livraria/p/${item.slug}`),
   ];

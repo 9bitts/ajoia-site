@@ -105,8 +105,12 @@ export default auth((req) => {
     target = slug ? `/colunistas/${slug}` : "/colunistas";
   } else if (path.startsWith("/categorias/") || path.startsWith("/category/")) {
     const slug = path.split("/")[2] || "";
-    target = sections.has(slug) ? `/secao/${slug}` : "/colunistas";
-  } else if (slash) target = path;
+    if (slug === "ultimas") target = "/ultimas";
+    else if (slug === "colunistas") target = "/colunistas";
+    else target = sections.has(slug) ? `/secao/${slug}` : "/colunistas";
+  } else if (path === "/secao/ultimas") target = "/ultimas";
+  else if (path === "/secao/colunistas") target = "/colunistas";
+  else if (slash) target = path;
 
   const www = requestHostname(req) === "www.ajoiabrasil.com.br";
   if (www || target) {

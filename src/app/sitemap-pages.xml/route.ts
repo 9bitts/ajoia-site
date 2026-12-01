@@ -1,5 +1,5 @@
 import { getColumnists } from "@/lib/articles";
-import { navSections, institutionalLinks } from "@/data/site";
+import { navSections, institutionalLinks, sectionHref } from "@/data/site";
 import { absoluteUrl } from "@/lib/site-url";
 import { listStoreSitemapPaths } from "@/lib/store";
 import { urlSet, xmlResponse } from "@/lib/xml";
@@ -12,14 +12,17 @@ export async function GET() {
     listStoreSitemapPaths(),
   ]);
   const paths = [
-    "/",
-    "/ultimas",
-    "/colunistas",
-    "/assine",
-    ...institutionalLinks.map((link) => link.href),
-    ...navSections.map((section) => `/secao/${section.slug}`),
-    ...columnists.map((columnist) => `/colunistas/${columnist.slug}`),
-    ...storePaths,
+    ...new Set([
+      "/",
+      "/ultimas",
+      "/colunistas",
+      "/assine",
+      "/correcoes",
+      ...institutionalLinks.map((link) => link.href),
+      ...navSections.map((section) => sectionHref(section.slug)),
+      ...columnists.map((columnist) => `/colunistas/${columnist.slug}`),
+      ...storePaths,
+    ]),
   ];
 
   return xmlResponse(

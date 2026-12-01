@@ -6,6 +6,7 @@ import { AdSlot, AdStack } from "@/components/AdSlot";
 import { ArticleAnalytics } from "@/components/ArticleAnalytics";
 import { JsonLd } from "@/components/JsonLd";
 import { sidebarAds } from "@/data/ads";
+import { sectionHref } from "@/data/site";
 import { AuthorNote } from "@/components/AuthorNote";
 import { ArticleGallery } from "@/components/ArticleGallery";
 import { ArticleHtml } from "@/components/ArticleHtml";
@@ -66,7 +67,7 @@ export default async function ArticlePage({ params }: Props) {
         <div className="min-w-0 lg:col-span-8">
           <header>
             <div className="flex flex-wrap items-center gap-3 text-xs text-mist-dim">
-              <Link href={`/secao/${article.section}`} className="kicker">
+              <Link href={sectionHref(article.section)} className="kicker">
                 {section.label}
               </Link>
               {article.isOpinion && article.section !== "opiniao" && (
