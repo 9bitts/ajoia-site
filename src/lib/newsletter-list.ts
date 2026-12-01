@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import { siteConfig } from "@/data/site";
 import { sendPortalMail } from "@/lib/mail";
 import { reportError } from "@/lib/report-error";
+import { newsletterWelcomeHtml, newsletterWelcomeText } from "@/lib/newsletter-welcome";
 
 const SEGMENT_NAME = "Newsletter Ajoia";
 
@@ -148,13 +149,13 @@ export function newsletterFrom() {
 }
 
 export async function sendNewsletterConfirmation(opts: { to: string; confirmUrl: string; token: string }) {
-  const subject = `Confirme sua inscrição — ${siteConfig.name}`;
+  const subject = `Bem-vindo à família Ajoia`;
   const text = [
-    `Para entrar na newsletter da ${siteConfig.name}, abra este link:`,
-    opts.confirmUrl,
-    "",
+    newsletterWelcomeText(),
+    `Abra este link para ver a confirmação:\n${opts.confirmUrl}`,
     "Se você não pediu esta inscrição, ignore o e-mail.",
-  ].join("\n");
+  ].join("\n\n");
+  const html = newsletterWelcomeHtml(opts.confirmUrl);
 
   const api = resend();
   if (!api) {
@@ -169,8 +170,9 @@ export async function sendNewsletterConfirmation(opts: { to: string; confirmUrl:
       replyTo: siteConfig.email,
       subject,
       text,
+      html,
     },
-    { idempotencyKey: `newsletter-confirm/${opts.token}` }
+    { idempotencyKey: `newsletter-welcome/${opts.token}` }
   );
   if (error) {
     reportError(describe(error), "resend-confirm");

@@ -5,6 +5,7 @@ import { addConfirmedSubscriber } from "@/lib/newsletter-list";
 import { pageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site-url";
 import { siteConfig } from "@/data/site";
+import { newsletterWelcome } from "@/lib/newsletter-welcome";
 
 export const metadata = {
   ...pageMetadata({
@@ -53,20 +54,11 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
       {ok ? (
         <>
           <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Newsletter</p>
-          <h1 className="mt-3 font-display text-4xl text-white md:text-5xl">
-            Bem-vindo à família Ajoia
-          </h1>
+          <h1 className="mt-3 font-display text-4xl text-white md:text-5xl">{newsletterWelcome.title}</h1>
           <div className="mt-6 space-y-4 text-base leading-relaxed text-mist-muted">
-            <p>Sua inscrição está confirmada.</p>
-            <p>
-              Agora você faz parte de quem acompanha o Brasil de perto. Política, cidade, opinião
-              e o essencial de cada dia chegam sem ruído, com rigor e com o compromisso de contar
-              o que importa.
-            </p>
-            <p>
-              As melhores notícias do país, escolhidas por uma redação independente. Que bom ter
-              você com a gente.
-            </p>
+            {newsletterWelcome.paragraphs.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
           </div>
           {leave && (
             <p className="mt-8 text-sm text-mist-muted">
