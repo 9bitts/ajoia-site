@@ -37,6 +37,18 @@ NICENAME_TO_SLUG = {
     "jose-roberto-santana-lima": "roberto-santana",
     "antonio-willian-saliba": "willian-saliba",
     "david-areias-vianna": "david-vianna",
+    "jose-carlos-bortoloti": "profe-borto",
+    "walter-paraiso-ribeiro-de-navarro-filho": "walter-navarro",
+    "rafael-lorenzo-madeira-barretti": "rafael-barretti",
+    "maria-rosa-moreira-pires": "maria-rosa-pires",
+    "renata-marques-da-silva": "renata-marques",
+    "zartha-vivianne-fraga-caetano": "zartha-griffin",
+    "gabriel-pereira-da-costa": "gabriel-costa",
+    "antonio-fernando-pinheiro-pedro": "fernando-pinheiro-pedro",
+    "marcos-jose-pereira": "marcos-vanucci",
+    "rita-de-cassia-neves-mundim": "rita-mundim",
+    "celso-dias-neves": "celso-dias",
+    "vitor-bizarro-fraga": "vitor-bizarro",
 }
 
 PAGE_SLUGS = {

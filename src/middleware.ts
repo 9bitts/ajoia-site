@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/auth.config";
+import { legacyAuthorPath, legacyAuthorPaths, stripLegacyQuery } from "@/lib/legacy-authors";
 
 const { auth } = NextAuth(authConfig);
 
@@ -102,20 +103,32 @@ export default auth((req) => {
   else if (path === "/feed") target = "/feed.xml";
   else if (path.startsWith("/author/")) {
     const slug = path.split("/")[2] || "";
-    target = slug ? `/colunistas/${slug}` : "/colunistas";
+    target = legacyAuthorPath(slug);
+  } else if (path.startsWith("/colunistas/")) {
+    const slug = path.split("/")[2] || "";
+    const mapped = legacyAuthorPaths[slug];
+    if (mapped) target = mapped;
+    else if (slash) target = path;
   } else if (path.startsWith("/categorias/") || path.startsWith("/category/")) {
     const slug = path.split("/")[2] || "";
     if (slug === "ultimas") target = "/ultimas";
     else if (slug === "colunistas") target = "/colunistas";
     else target = sections.has(slug) ? `/secao/${slug}` : "/colunistas";
+  } else if (path.startsWith("/tag/")) {
+    const slug = path.split("/")[2] || "";
+    if (slug === "ultimas") target = "/ultimas";
+    else if (slug === "colunistas") target = "/colunistas";
+    else target = sections.has(slug) ? `/secao/${slug}` : "/ultimas";
   } else if (path === "/secao/ultimas") target = "/ultimas";
   else if (path === "/secao/colunistas") target = "/colunistas";
   else if (slash) target = path;
 
+  const search = stripLegacyQuery(req.nextUrl.search);
+  const queryChanged = search !== req.nextUrl.search;
   const www = requestHostname(req) === "www.ajoiabrasil.com.br";
-  if (www || target) {
+  if (www || target || queryChanged) {
     const dest = new URL(
-      `${target || path}${req.nextUrl.search}`,
+      `${target || path}${search}`,
       www ? "https://ajoiabrasil.com.br" : req.nextUrl.origin
     );
     return withSecurity(NextResponse.redirect(dest, 308), csp);
