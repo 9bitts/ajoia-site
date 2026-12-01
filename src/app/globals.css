@@ -221,6 +221,38 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   filter: none;
 }
 
+@keyframes midiakit-turn-next {
+  from {
+    opacity: 0.2;
+    transform: translateX(2.5%) rotateY(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes midiakit-turn-prev {
+  from {
+    opacity: 0.2;
+    transform: translateX(-2.5%) rotateY(8deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.midiakit-turn-next {
+  animation: midiakit-turn-next 0.38s ease;
+  transform-origin: left center;
+}
+
+.midiakit-turn-prev {
+  animation: midiakit-turn-prev 0.38s ease;
+  transform-origin: right center;
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

@@ -53,6 +53,23 @@ export default function MidiaKitPage() {
         ))}
       </div>
 
+      <div className="mt-12 border border-[#c6a35a]/40 bg-white/[0.03] p-8">
+        <p className="text-[11px] uppercase tracking-[0.22em] text-[#c6a35a]">
+          Apresentação
+        </p>
+        <h2 className="mt-2 font-display text-3xl text-white">Caderno do mídia kit</h2>
+        <p className="mt-4 text-sm leading-relaxed text-mist-muted">
+          A apresentação abre com usuário e senha, em formato de caderno, com
+          setas para passar e voltar as páginas.
+        </p>
+        <Link
+          href="/midiakit"
+          className="mt-5 inline-block max-w-full break-words font-display text-2xl text-mist transition-colors hover:text-white"
+        >
+          ajoiabrasil.com.br/midiakit
+        </Link>
+      </div>
+
       <div className="mt-12 border border-white/10 p-8">
         <p className="text-sm text-mist-muted">
           Para briefing e valores, fale com a área comercial:

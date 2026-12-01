@@ -15,9 +15,10 @@ export function SiteChrome({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const isAdmin = pathname.startsWith("/admin");
+  const bare =
+    pathname.startsWith("/admin") || pathname.startsWith("/midiakit");
 
-  if (isAdmin) {
+  if (bare) {
     return <>{children}</>;
   }
 

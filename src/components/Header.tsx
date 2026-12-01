@@ -23,7 +23,7 @@ function SubscribeLink() {
 
 function MediaKitLink() {
   return (
-    <Link href="/midia-kit" className={goldButton}>
+    <Link href="/midiakit" className={goldButton}>
       MÍDIA KIT
     </Link>
   );
