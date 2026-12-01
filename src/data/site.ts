@@ -8,7 +8,7 @@ export const siteConfig = {
   city: "Belo Horizonte",
   founded: "2025",
   president: "José Aparecido Ribeiro",
-  email: "portal.ajoiabrasil@gmail.com",
+  email: "contato@ajoiabrasil.com.br",
   social: {
     facebook: "https://www.facebook.com/ajoiabrasil",
     twitter: "https://x.com/AjoiaBrasil",
