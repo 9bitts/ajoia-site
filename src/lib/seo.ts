@@ -96,11 +96,13 @@ export function articleMetadata(article: PublicArticle): Metadata {
   const title = searchHeadline(article);
   const description = searchDescription(article);
   const section = sectionMeta[article.section];
-  const image = article.image
-    ? [{ url: article.image, alt: article.imageAlt || article.title }]
-    : [
-        shareImage,
-      ];
+  const card = {
+    url: `/artigo/${article.slug}/cartao.jpg?v=${encodeURIComponent(article.updatedAt)}`,
+    width: 1200,
+    height: 1200,
+    alt: article.title,
+    type: "image/jpeg" as const,
+  };
 
   return {
     title,
@@ -141,13 +143,13 @@ export function articleMetadata(article: PublicArticle): Metadata {
       modifiedTime: article.updatedAt,
       authors: [article.authorName],
       section: section.label,
-      images: image,
+      images: [card],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: article.image ? [article.image] : [shareImage.url],
+      images: [card.url],
     },
   };
 }
