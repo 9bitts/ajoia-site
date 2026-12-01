@@ -31,6 +31,11 @@ export async function AdminNav() {
                 <Link href="/admin" className="inline-flex min-h-11 items-center hover:text-white">
                   {session.user.role === "ADMIN" ? "Colunistas" : "Minhas matérias"}
                 </Link>
+                {session.user.role === "ADMIN" && (
+                  <Link href="/admin/materias" className="inline-flex min-h-11 items-center hover:text-white">
+                    Matérias
+                  </Link>
+                )}
                 <Link href="/admin/artigos/novo" className="inline-flex min-h-11 items-center hover:text-white">
                   Nova matéria
                 </Link>

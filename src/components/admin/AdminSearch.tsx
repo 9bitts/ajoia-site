@@ -2,13 +2,23 @@ export function AdminSearch({
   action,
   defaultValue,
   placeholder,
+  preserve,
 }: {
   action: string;
   defaultValue?: string;
   placeholder: string;
+  preserve?: Record<string, string>;
 }) {
+  const kept = Object.entries(preserve || {}).filter(([, value]) => value);
+  const clear = new URLSearchParams();
+  for (const [name, value] of kept) clear.set(name, value);
+  const clearHref = clear.size ? `${action}?${clear}` : action;
+
   return (
     <form action={action} className="flex flex-wrap gap-2">
+      {kept.map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       <input
         type="search"
         name="q"
@@ -24,7 +34,7 @@ export function AdminSearch({
       </button>
       {defaultValue ? (
         <a
-          href={action}
+          href={clearHref}
           className="px-3 py-2.5 text-[11px] uppercase tracking-[0.14em] text-mist-dim hover:text-white"
         >
           Limpar
