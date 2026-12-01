@@ -40,11 +40,11 @@ export function Newsletter() {
             Newsletter
           </p>
           <h2 className="mt-2 font-display text-3xl text-white md:text-4xl">
-            Comece o dia bem informado
+            O essencial, quando há o que contar
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/70 md:text-base">
-            Receba o essencial da Ajoia: política, cidade, opinião e o painel
-            Notícias do Dia — sem ruído, com rigor.
+            A edição reúne a matéria do momento e mais algumas leituras da Ajoia.
+            Não sai todo dia: chega quando a redação tem o que publicar.
           </p>
         </div>
         <form className="md:col-span-5" onSubmit={onSubmit}>

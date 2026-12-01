@@ -5,8 +5,9 @@ import { auth } from "@/auth";
 import { AdminSearch } from "@/components/admin/AdminSearch";
 import { NewsletterComposer, type NewsletterArticle } from "@/components/admin/NewsletterComposer";
 import { NewsletterDesk, type SubscriberRow } from "@/components/admin/NewsletterDesk";
+import { NewsletterRoster } from "@/components/admin/NewsletterRoster";
 import { prisma } from "@/lib/db";
-import { resendConfigured } from "@/lib/newsletter-list";
+import { newsletterSegmentRoster, resendConfigured } from "@/lib/newsletter-list";
 import { isSectionSlug, sectionMeta } from "@/lib/sections";
 import { absoluteUrl } from "@/lib/site-url";
 
@@ -46,6 +47,12 @@ function when(date: Date) {
   return date.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
 
+function readSend(detail: string | null) {
+  const match = detail?.match(/^(\d+)\|(\d+)\|(.*)$/);
+  if (!match) return { subject: detail || "Edição", included: null as number | null, skipped: null as number | null };
+  return { subject: match[3], included: Number(match[1]), skipped: Number(match[2]) };
+}
+
 export default async function NewsletterAdminPage({ searchParams }: Props) {
   const session = await auth();
   if (!session?.user) return null;
@@ -62,7 +69,7 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
     ...(q ? { email: { contains: q, mode: "insensitive" } } : {}),
   };
 
-  const [confirmedCount, pendingCount, total, subscribers, published] = await Promise.all([
+  const [confirmedCount, pendingCount, total, subscribers, sends, confirmedEmails, published] = await Promise.all([
     prisma.newsletterSubscriber.count({ where: { confirmed: true } }),
     prisma.newsletterSubscriber.count({ where: { confirmed: false } }),
     prisma.newsletterSubscriber.count({ where }),
@@ -71,6 +78,16 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
       orderBy: { createdAt: "desc" },
       skip: (requested - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
+    }),
+    prisma.auditLog.findMany({
+      where: { action: "newsletter.send" },
+      orderBy: { createdAt: "desc" },
+      take: 12,
+      select: { id: true, detail: true, createdAt: true },
+    }),
+    prisma.newsletterSubscriber.findMany({
+      where: { confirmed: true },
+      select: { email: true },
     }),
     prisma.article.findMany({
       where: { status: "PUBLISHED" },
@@ -123,6 +140,15 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
   });
 
   const resendOn = resendConfigured();
+  let onResend: number | null = null;
+  let departed = 0;
+  if (resendOn && confirmedEmails.length > 0) {
+    const roster = await newsletterSegmentRoster();
+    if (roster.ok) {
+      onResend = confirmedEmails.filter((person) => roster.emails.has(person.email.toLowerCase())).length;
+      departed = confirmedEmails.filter((person) => roster.unsubscribed.has(person.email.toLowerCase())).length;
+    }
+  }
 
   return (
     <div>
@@ -138,7 +164,41 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
           : "A cópia para o Resend ainda não sai: falta RESEND_API_KEY."}
       </p>
 
+      <NewsletterRoster
+        confirmedCount={confirmedCount}
+        onResend={onResend}
+        departed={departed}
+        resendOn={resendOn}
+      />
+
       <NewsletterComposer articles={articles} confirmedCount={confirmedCount} resendOn={resendOn} />
+
+      <section className="mt-14">
+        <h2 className="font-display text-2xl text-white">Edições enviadas</h2>
+        {sends.length === 0 ? (
+          <p className="mt-3 text-sm text-mist-muted">Nenhuma edição enviada ainda.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {sends.map((item) => {
+              const send = readSend(item.detail);
+              return (
+                <li key={item.id} className="border border-white/10 px-4 py-3 text-sm">
+                  <p className="text-white">{send.subject}</p>
+                  <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
+                    {when(item.createdAt)}
+                    {send.included === 1
+                      ? " · 1 recebeu"
+                      : send.included !== null
+                        ? ` · ${send.included} receberam`
+                        : ""}
+                    {send.skipped ? ` · ${send.skipped} já tinham saído` : ""}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
 
       <h2 className="mt-14 font-display text-2xl text-white">Inscrições</h2>
       <div className="mt-6 space-y-4">

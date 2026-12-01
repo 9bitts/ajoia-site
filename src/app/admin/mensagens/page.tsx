@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
-import { mailConfigured, portalInbox } from "@/lib/mail";
+import { portalInbox } from "@/lib/mail";
+import { resendConfigured } from "@/lib/newsletter-list";
 import { purgeExpiredPersonalData } from "@/lib/retention";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +25,10 @@ export default async function MessagesAdminPage() {
         <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Administração</p>
         <h1 className="mt-2 font-display text-4xl text-white">Caixa</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mist-muted">
-          Mensagens de contato ficam nesta caixa e também seguem para {portalInbox()}.
-          {mailConfigured()
-            ? " O envio pelo Gmail está ativo."
-            : " O envio pelo Gmail ainda não sai: falta a senha de app em GMAIL_APP_PASSWORD."}{" "}
+          Mensagens de contato ficam nesta caixa.
+          {resendConfigured()
+            ? ` Uma cópia também segue para ${portalInbox()}.`
+            : " A cópia por e-mail ainda não sai. Elas continuam só aqui."}{" "}
           A lista da newsletter está em{" "}
           <Link href="/admin/newsletter" className="text-gold">
             Newsletter

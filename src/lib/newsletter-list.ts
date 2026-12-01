@@ -2,7 +2,7 @@ import { Resend } from "resend";
 import { siteConfig } from "@/data/site";
 import { sendPortalMail } from "@/lib/mail";
 import { reportError } from "@/lib/report-error";
-import { newsletterWelcomeHtml, newsletterWelcomeText } from "@/lib/newsletter-welcome";
+import { newsletterInviteHtml, newsletterInviteText } from "@/lib/newsletter-welcome";
 
 const SEGMENT_NAME = "Newsletter Ajoia";
 
@@ -149,13 +149,9 @@ export function newsletterFrom() {
 }
 
 export async function sendNewsletterConfirmation(opts: { to: string; confirmUrl: string; token: string }) {
-  const subject = `Bem-vindo à família Ajoia`;
-  const text = [
-    newsletterWelcomeText(),
-    `Abra este link para ver a confirmação:\n${opts.confirmUrl}`,
-    "Se você não pediu esta inscrição, ignore o e-mail.",
-  ].join("\n\n");
-  const html = newsletterWelcomeHtml(opts.confirmUrl);
+  const subject = `Confirme sua inscrição — ${siteConfig.name}`;
+  const text = newsletterInviteText(opts.confirmUrl);
+  const html = newsletterInviteHtml(opts.confirmUrl);
 
   const api = resend();
   if (!api) {
@@ -172,13 +168,72 @@ export async function sendNewsletterConfirmation(opts: { to: string; confirmUrl:
       text,
       html,
     },
-    { idempotencyKey: `newsletter-welcome/${opts.token}` }
+    { idempotencyKey: `newsletter-invite/${opts.token}` }
   );
   if (error) {
     reportError(describe(error), "resend-confirm");
     return { sent: false as const };
   }
   return { sent: true as const };
+}
+
+export async function sendNewsletterTest(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}) {
+  const api = resend();
+  if (!api) return { ok: false as const, reason: "unconfigured" as const };
+
+  const { error } = await api.emails.send({
+    from: newsletterFrom(),
+    to: [input.to],
+    replyTo: siteConfig.email,
+    subject: input.subject,
+    text: input.text,
+    html: input.html,
+  });
+  if (error) {
+    reportError(describe(error), "resend-test");
+    return { ok: false as const, reason: "failed" as const, message: error.message };
+  }
+  return { ok: true as const };
+}
+
+export async function newsletterSegmentRoster() {
+  const api = resend();
+  if (!api) return { ok: false as const, reason: "unconfigured" as const };
+
+  const segmentId = await newsletterSegmentId();
+  if (!segmentId) return { ok: false as const, reason: "failed" as const };
+
+  const emails = new Set<string>();
+  const unsubscribed = new Set<string>();
+  let after: string | undefined;
+  for (let page = 0; page < 20; page += 1) {
+    const listed = await api.contacts.list({
+      segmentId,
+      limit: 100,
+      ...(after ? { after } : {}),
+    });
+    if (listed.error || !listed.data) {
+      if (listed.error) reportError(describe(listed.error), "resend-roster");
+      return { ok: false as const, reason: "failed" as const };
+    }
+    for (const contact of listed.data.data) {
+      if (!contact.email) continue;
+      const email = contact.email.toLowerCase();
+      if (contact.unsubscribed) unsubscribed.add(email);
+      else emails.add(email);
+    }
+    if (!listed.data.has_more || listed.data.data.length === 0) break;
+    const next = listed.data.data[listed.data.data.length - 1]?.id;
+    if (!next || next === after) break;
+    after = next;
+  }
+
+  return { ok: true as const, emails, unsubscribed };
 }
 
 export async function sendNewsletterEdition(input: {
