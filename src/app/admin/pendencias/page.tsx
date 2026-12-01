@@ -50,21 +50,16 @@ export default async function PendingPage({ searchParams }: Props) {
 
   return (
     <div>
-      <Link
-        href="/admin"
-        className="text-[11px] uppercase tracking-[0.16em] text-mist-dim hover:text-white"
-      >
+      <Link href="/admin" className="desk-back">
         ← Painel
       </Link>
-      <p className="mt-4 text-[11px] uppercase tracking-[0.22em] text-mist-dim">
-        Redação
-      </p>
-      <h1 className="mt-2 font-display text-4xl text-white">Pendências</h1>
-      <p className="mt-2 max-w-xl text-sm text-mist-muted">
+      <p className="kicker mt-4">Redação</p>
+      <h1 className="desk-title">Pendências</h1>
+      <p className="desk-lede">
         Rascunhos e matérias que ainda não foram publicadas, de todos os
         colunistas.
       </p>
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="desk-filters mt-6">
         {filters.map((filter) => {
           const href = filter.id ? `/admin/pendencias?status=${filter.id}` : "/admin/pendencias";
           const active = (status || "") === filter.id;
@@ -72,11 +67,8 @@ export default async function PendingPage({ searchParams }: Props) {
             <a
               key={filter.id || "all"}
               href={href}
-              className={
-                active
-                  ? "border border-gold/70 px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-gold"
-                  : "border border-white/15 px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-mist-muted hover:text-white"
-              }
+              className={active ? "desk-filter is-active" : "desk-filter"}
+              aria-current={active ? "page" : undefined}
             >
               {filter.label}
             </a>

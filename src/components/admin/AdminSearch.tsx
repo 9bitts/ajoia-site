@@ -15,7 +15,7 @@ export function AdminSearch({
   const clearHref = clear.size ? `${action}?${clear}` : action;
 
   return (
-    <form action={action} className="flex flex-wrap gap-2">
+    <form action={action} className="desk-search">
       {kept.map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -24,19 +24,13 @@ export function AdminSearch({
         name="q"
         defaultValue={defaultValue}
         placeholder={placeholder}
-        className="min-h-11 w-full min-w-0 flex-1 border border-white/15 bg-black/40 px-4 py-2.5 text-base text-white outline-none placeholder:text-mist-dim focus:border-gold/60 sm:min-w-[16rem]"
+        aria-label={placeholder}
       />
-      <button
-        type="submit"
-        className="inline-flex min-h-11 items-center border border-white/20 px-4 text-[11px] uppercase tracking-[0.14em] text-white hover:border-gold/60"
-      >
+      <button type="submit" className="desk-filter">
         Buscar
       </button>
       {defaultValue ? (
-        <a
-          href={clearHref}
-          className="px-3 py-2.5 text-[11px] uppercase tracking-[0.14em] text-mist-dim hover:text-white"
-        >
+        <a href={clearHref} className="desk-filter">
           Limpar
         </a>
       ) : null}
@@ -61,7 +55,7 @@ export function StatusFilters({
   q: string;
 }) {
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="desk-filters">
       {statuses.map((status) => {
         const params = new URLSearchParams();
         if (q) params.set("q", q);
@@ -72,11 +66,8 @@ export function StatusFilters({
           <a
             key={status.id || "all"}
             href={href}
-            className={
-              active
-                ? "border border-gold/70 px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-gold"
-                : "border border-white/15 px-3 py-1.5 text-[11px] uppercase tracking-[0.14em] text-mist-muted hover:text-white"
-            }
+            className={active ? "desk-filter is-active" : "desk-filter"}
+            aria-current={active ? "page" : undefined}
           >
             {status.label}
           </a>

@@ -11,20 +11,18 @@ export default async function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-md py-8">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <BrandLogo href="/" size="lg" priority />
         <ThemeToggle className="inline-flex min-h-11 items-center text-[11px] tracking-[0.14em] text-mist-dim" />
       </div>
-      <p className="mt-6 text-[11px] uppercase tracking-[0.22em] text-mist-dim">
-        Redação
-      </p>
-      <h1 className="mt-2 font-display text-4xl text-white">Criar conta</h1>
+      <p className="kicker mt-6">Redação</p>
+      <h1 className="desk-title">Criar conta</h1>
       <p className="mt-3 text-sm leading-relaxed text-mist-muted">
-        O pedido fica parado até a administração liberar a conta. Sem essa
+        O pedido fica parado até os editores liberarem a conta. Sem essa
         liberação, o login não abre. A matéria só vai ao ar depois da
-        publicação por um administrador.
+        publicação pelos editores.
       </p>
-      <div className="mt-8 border border-white/10 bg-ink-elevated/40 p-6">
+      <div className="desk-card mt-8">
         <RegisterForm />
       </div>
       <p className="mt-6 text-sm text-mist-muted">

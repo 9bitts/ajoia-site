@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { ColumnistAvatar } from "@/components/ColumnistAvatar";
 import { ArticleTable, type ArticleRow } from "@/components/admin/ArticleTable";
 import { AdminSearch, StatusFilters } from "@/components/admin/AdminSearch";
 import { ColumnistProfileForm } from "@/components/admin/ColumnistProfileForm";
@@ -57,32 +58,23 @@ export default async function ColumnistDeskPage({ params, searchParams }: Props)
 
   return (
     <div>
-      <Link
-        href="/admin"
-        className="text-[11px] uppercase tracking-[0.16em] text-mist-dim hover:text-white"
-      >
+      <Link href="/admin" className="desk-back">
         ← Colunistas
       </Link>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">
-            Colunista
-          </p>
-          <h1 className="mt-2 font-display text-4xl text-white">{user.name}</h1>
-          <p className="mt-2 text-sm text-mist-muted">
-            {user.roleLabel}
-            {" · "}
-            <a
-              href={`/colunistas/${user.slug}`}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-white"
-            >
-              página pública
-            </a>
-          </p>
+      <header className="desk-page mt-4">
+        <div className="desk-identity">
+          <ColumnistAvatar name={user.name} avatarUrl={user.avatarUrl} size="lg" />
+          <div>
+            <p className="kicker">{user.roleLabel}</p>
+            <h1 className="desk-title">{user.name}</h1>
+            <p className="desk-lede">
+              <a href={`/colunistas/${user.slug}`} target="_blank" rel="noreferrer">
+                Página pública
+              </a>
+            </p>
+          </div>
         </div>
-      </div>
+      </header>
 
       <div className="mt-6">
         <ColumnistProfileForm

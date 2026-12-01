@@ -23,7 +23,7 @@ export default async function LivrariaAdminPage() {
       </p>
       <StoreAdminNav />
 
-      <div className="mt-8 overflow-x-auto border border-white/10">
+      <div className="desk-table mt-8">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="text-[11px] uppercase tracking-[0.14em] text-mist-dim">
             <tr>

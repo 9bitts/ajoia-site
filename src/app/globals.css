@@ -17,6 +17,15 @@ html[data-theme="dark"] {
   --glow: rgba(200, 204, 212, 0.12);
   --gold: #c6a35a;
   --gold-deep: #9a7a3a;
+  --surface: #101012;
+  --surface-raised: #16161a;
+  --field: #101014;
+  --field-border: rgba(255, 255, 255, 0.16);
+  --focus: rgba(212, 181, 106, 0.32);
+  --status-live: #8fd9b8;
+  --status-queue: #e4c27a;
+  --status-draft: #b0b3bd;
+  --status-danger: #f0b4b4;
   --shell-a: rgba(180, 186, 198, 0.14);
   --shell-b: rgba(120, 126, 140, 0.1);
   --shell-c: rgba(90, 94, 104, 0.08);
@@ -47,6 +56,15 @@ html[data-theme="light"] {
   --glow: rgba(42, 46, 56, 0.06);
   --gold: #8d6a2f;
   --gold-deep: #6e5224;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --field: #ffffff;
+  --field-border: rgba(17, 17, 19, 0.16);
+  --focus: rgba(141, 106, 47, 0.22);
+  --status-live: #067647;
+  --status-queue: #8a5a12;
+  --status-draft: #5c616b;
+  --status-danger: #9f1d1d;
   --shell-a: transparent;
   --shell-b: transparent;
   --shell-c: transparent;
@@ -151,6 +169,11 @@ html[data-theme="dark"] .admin-shell {
   --accent-soft: #b7bac4;
   --gold: #d4b56a;
   --gold-deep: #c6a35a;
+  --surface: #141418;
+  --surface-raised: #1c1c22;
+  --field: #101014;
+  --field-border: rgba(255, 255, 255, 0.18);
+  --focus: rgba(212, 181, 106, 0.32);
   --logo-filter: none;
 }
 
@@ -170,6 +193,11 @@ html[data-theme="light"] .admin-shell {
   --accent-soft: #4e5360;
   --gold: #8d6a2f;
   --gold-deep: #6e5224;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --field: #ffffff;
+  --field-border: rgba(17, 17, 19, 0.16);
+  --focus: rgba(141, 106, 47, 0.22);
   --logo-filter: brightness(0);
 }
 
@@ -684,49 +712,6 @@ html[data-theme="light"] ::selection {
   color: #12141a;
 }
 
-/* Admin panels and fields written for the dark palette. */
-html[data-theme="light"] .admin-shell .bg-ink\/90,
-html[data-theme="light"] .admin-shell .bg-ink-elevated\/40,
-html[data-theme="light"] .admin-shell .bg-black\/30,
-html[data-theme="light"] .admin-shell .bg-black\/40,
-html[data-theme="light"] .admin-shell .bg-black\/50,
-html[data-theme="light"] .admin-shell .bg-\[\#0c0c0e\],
-html[data-theme="light"] .admin-shell .bg-\[\#141418\] {
-  background-color: #ffffff;
-}
-
-html[data-theme="light"] .admin-shell .hover\:bg-white\/10:hover,
-html[data-theme="light"] .admin-shell .hover\:bg-white\/\[0\.03\]:hover {
-  background-color: rgba(17, 17, 19, 0.05);
-}
-
-html[data-theme="light"] .admin-shell .bg-\[\#2a4f86\] {
-  color: #ffffff;
-}
-
-html[data-theme="light"] .admin-shell .text-red-300,
-html[data-theme="light"] .admin-shell .text-red-300\/80,
-html[data-theme="light"] .admin-shell .hover\:text-red-200:hover {
-  color: #9f1d1d;
-}
-
-html[data-theme="light"] .admin-shell .text-emerald-300 {
-  color: #067647;
-}
-
-html[data-theme="light"] .admin-shell .text-amber-100,
-html[data-theme="light"] .admin-shell .text-amber-200 {
-  color: #8a5a12;
-}
-
-html[data-theme="light"] .admin-shell .border-amber-200\/30 {
-  border-color: rgba(138, 90, 18, 0.35);
-}
-
-html[data-theme="light"] .admin-shell .bg-amber-200\/10 {
-  background-color: rgba(138, 90, 18, 0.1);
-}
-
 /* —— Intro splash —— */
 html.intro-lock,
 html.intro-lock body {
@@ -869,3 +854,4 @@ html.intro-lock body {
   transform: scale(1.04);
   filter: blur(6px);
 }
+

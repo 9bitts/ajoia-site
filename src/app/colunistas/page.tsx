@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { ColumnistAvatar } from "@/components/ColumnistAvatar";
+import { PersonCard } from "@/components/PersonCard";
 import { getColumnists } from "@/lib/articles";
 import { pageMetadata } from "@/lib/seo";
 
@@ -22,34 +21,15 @@ export default async function ColumnistsPage() {
         <h1 className="mt-2 font-display text-4xl text-[var(--text)] md:text-5xl">
           Colunistas
         </h1>
-        <p className="mt-4 text-base leading-relaxed text-mist-muted">
+        <p className="mt-4 max-w-2xl font-serif text-lg leading-relaxed text-mist-muted">
           Profissionais de todo o País — e representações no exterior — unidos
           pelo compromisso com os fatos, a ética e a liberdade de expressão.
         </p>
       </header>
 
-      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="person-grid person-grid-3 mt-12">
         {columnists.map((columnist) => (
-          <Link
-            key={columnist.slug}
-            href={`/colunistas/${columnist.slug}`}
-            className="group rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-7 transition-colors hover:border-gold/50"
-          >
-            <ColumnistAvatar
-              name={columnist.name}
-              avatarUrl={columnist.avatarUrl}
-              className="mb-5"
-            />
-            <h2 className="font-sans text-2xl font-bold tracking-tight text-[var(--text)] transition-colors group-hover:text-gold">
-              {columnist.name}
-            </h2>
-            <p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-              {columnist.role}
-            </p>
-            <p className="mt-4 text-sm leading-relaxed text-mist-muted">
-              {columnist.bio}
-            </p>
-          </Link>
+          <PersonCard key={columnist.slug} columnist={columnist} />
         ))}
       </div>
     </div>

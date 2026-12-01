@@ -17,8 +17,8 @@ export default async function AdminLayout({
   const pathname = (await headers()).get("x-pathname") ?? "";
   const isPublic =
     pathname.startsWith("/admin/login") || pathname.startsWith("/admin/cadastro");
+  const session = await auth();
   if (pathname.startsWith("/admin") && !isPublic) {
-    const session = await auth();
     if (!session?.user) redirect("/admin/login");
     if (session.user.mustChangePassword && pathname !== "/admin/senha") {
       redirect("/admin/senha");
@@ -35,11 +35,15 @@ export default async function AdminLayout({
     }
   }
 
+  const framed = Boolean(session?.user) && !isPublic;
+
   return (
     <SessionProvider>
-      <div className="admin-shell min-h-screen">
-        <AdminNav />
-        <div className="mx-auto max-w-6xl px-5 py-10">{children}</div>
+      <div className={framed ? "admin-shell desk" : "admin-shell desk desk-guest"}>
+        {framed ? <AdminNav /> : null}
+        <div className={framed ? "desk-main" : "desk-auth"}>
+          {framed ? <div className="desk-main-inner">{children}</div> : children}
+        </div>
       </div>
     </SessionProvider>
   );

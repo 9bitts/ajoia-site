@@ -1,20 +1,34 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/admin/livraria", label: "Itens" },
-  { href: "/admin/livraria/itens/novo", label: "Novo item" },
-  { href: "/admin/livraria/categorias", label: "Categorias" },
-  { href: "/admin/livraria/pedidos", label: "Pedidos" },
-];
+  { href: "/admin/livraria", label: "Itens", kind: "home" },
+  { href: "/admin/livraria/itens/novo", label: "Novo item", kind: "exact" },
+  { href: "/admin/livraria/categorias", label: "Categorias", kind: "prefix" },
+  { href: "/admin/livraria/pedidos", label: "Pedidos", kind: "prefix" },
+] as const;
 
 export function StoreAdminNav() {
+  const pathname = usePathname();
+
+  function active(link: (typeof links)[number]) {
+    if (link.kind === "exact") return pathname === link.href;
+    if (link.kind === "prefix") {
+      return pathname === link.href || pathname.startsWith(`${link.href}/`);
+    }
+    if (pathname === "/admin/livraria") return true;
+    return pathname.startsWith("/admin/livraria/itens/") && pathname !== "/admin/livraria/itens/novo";
+  }
+
   return (
-    <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[11px] uppercase tracking-[0.16em] text-mist-muted">
+    <nav className="desk-subnav" aria-label="Livraria">
       {links.map((link) => (
         <Link
           key={link.href}
           href={link.href}
-          className="inline-flex min-h-11 items-center hover:text-white"
+          aria-current={active(link) ? "page" : undefined}
         >
           {link.label}
         </Link>

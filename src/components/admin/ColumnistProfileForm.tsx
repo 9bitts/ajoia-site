@@ -67,14 +67,12 @@ export function ColumnistProfileForm({
   }
 
   return (
-    <div className="border border-white/10 p-4">
-      <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-        Foto e bio no site
-      </p>
-      <div className="mt-4 flex flex-wrap items-start gap-4">
-        <ColumnistAvatar name={name} avatarUrl={form.avatarUrl} />
-        <div className="space-y-2">
-          <label className="inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white">
+    <div className="desk-card" id="perfil">
+      <p className="kicker">Foto e bio no site</p>
+      <div className="desk-profile-grid">
+        <div className="space-y-3">
+          <ColumnistAvatar name={name} avatarUrl={form.avatarUrl} size="lg" />
+          <label className="desk-filter cursor-pointer">
             {uploading ? "Enviando…" : "Enviar foto"}
             <input
               type="file"
@@ -91,46 +89,44 @@ export function ColumnistProfileForm({
             <button
               type="button"
               onClick={() => setForm((current) => ({ ...current, avatarUrl: null }))}
-              className="block text-[11px] uppercase tracking-[0.14em] text-mist-dim hover:text-white"
+              className="desk-back"
             >
               Remover foto
             </button>
           )}
         </div>
+        <div>
+          {canEditRole && (
+            <label className="block">
+              <span className="kicker">Função</span>
+              <input
+                value={form.roleLabel}
+                onChange={(event) => setForm({ ...form, roleLabel: event.target.value })}
+                className="mt-2 w-full"
+              />
+            </label>
+          )}
+          <label className={canEditRole ? "mt-4 block" : "block"}>
+            <span className="kicker">Bio</span>
+            <textarea
+              value={form.bio}
+              onChange={(event) => setForm({ ...form, bio: event.target.value })}
+              rows={5}
+              className="mt-2 w-full"
+            />
+          </label>
+          {error && <p className="desk-note is-bad">{error}</p>}
+          {message && <p className="desk-note is-ok">{message}</p>}
+          <button
+            type="button"
+            disabled={saving || uploading}
+            onClick={() => void onSave()}
+            className="btn-primary mt-4 text-xs uppercase tracking-[0.14em]"
+          >
+            {saving ? "Salvando…" : "Salvar perfil"}
+          </button>
+        </div>
       </div>
-      {canEditRole && (
-        <label className="mt-4 block">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-            Função
-          </span>
-          <input
-            value={form.roleLabel}
-            onChange={(event) => setForm({ ...form, roleLabel: event.target.value })}
-            className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none"
-          />
-        </label>
-      )}
-      <label className="mt-4 block">
-        <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-          Bio
-        </span>
-        <textarea
-          value={form.bio}
-          onChange={(event) => setForm({ ...form, bio: event.target.value })}
-          rows={4}
-          className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none"
-        />
-      </label>
-      {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-      {message && <p className="mt-3 text-sm text-emerald-300">{message}</p>}
-      <button
-        type="button"
-        disabled={saving || uploading}
-        onClick={() => void onSave()}
-        className="btn-primary mt-4 text-xs uppercase tracking-[0.14em] disabled:opacity-50"
-      >
-        {saving ? "Salvando…" : "Salvar perfil"}
-      </button>
     </div>
   );
 }

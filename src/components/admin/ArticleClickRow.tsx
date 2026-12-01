@@ -2,6 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { ArticleStatusValue } from "@/lib/editorial";
+
+function tone(status: ArticleStatusValue) {
+  if (status === "PUBLISHED") return "published";
+  if (status === "PENDING") return "pending";
+  return "draft";
+}
 
 export function ArticleClickRow({
   href,
@@ -9,7 +16,7 @@ export function ArticleClickRow({
   publicHref,
   socialHref,
   section,
-  statusClass,
+  status,
   statusLabel,
   authorName,
   authorHref,
@@ -20,7 +27,7 @@ export function ArticleClickRow({
   publicHref: string | null;
   socialHref: string | null;
   section: string;
-  statusClass: string;
+  status: ArticleStatusValue;
   statusLabel: string;
   authorName?: string;
   authorHref?: string | null;
@@ -30,16 +37,9 @@ export function ArticleClickRow({
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
   return (
-    <tr
-      className="cursor-pointer border-b border-white/5 hover:bg-white/[0.03]"
-      onClick={() => router.push(href)}
-    >
-      <td className="px-4 py-3">
-        <Link
-          href={href}
-          onClick={stop}
-          className="font-medium text-white hover:text-gold"
-        >
+    <tr className="cursor-pointer" onClick={() => router.push(href)}>
+      <td>
+        <Link href={href} onClick={stop}>
           {title}
         </Link>
         {publicHref && (
@@ -48,39 +48,35 @@ export function ArticleClickRow({
             target="_blank"
             rel="noreferrer"
             onClick={stop}
-            className="relative z-10 ml-3 text-[11px] uppercase tracking-[0.12em] text-mist-dim hover:text-white"
+            className="desk-quiet"
           >
             ver
           </a>
         )}
         {socialHref && (
-          <Link
-            href={socialHref}
-            onClick={stop}
-            className="relative z-10 ml-3 text-[11px] uppercase tracking-[0.12em] text-mist-dim hover:text-white"
-          >
+          <Link href={socialHref} onClick={stop} className="desk-quiet">
             redes
           </Link>
         )}
       </td>
-      <td className="px-4 py-3 text-mist-muted">{section}</td>
-      <td className={`px-4 py-3 ${statusClass}`}>{statusLabel}</td>
+      <td data-label="Seção">{section}</td>
+      <td data-label="Status">
+        <span className="desk-badge" data-status={tone(status)}>
+          {statusLabel}
+        </span>
+      </td>
       {authorName !== undefined && (
-        <td className="px-4 py-3">
+        <td data-label="Colunista">
           {authorHref ? (
-            <Link
-              href={authorHref}
-              onClick={stop}
-              className="relative z-10 text-white hover:text-gold"
-            >
+            <Link href={authorHref} onClick={stop}>
               {authorName}
             </Link>
           ) : (
-            <span className="text-mist-muted">{authorName}</span>
+            <span>{authorName}</span>
           )}
         </td>
       )}
-      <td className="px-4 py-3 text-mist-dim">{whenLabel}</td>
+      <td data-label="Data">{whenLabel}</td>
     </tr>
   );
 }

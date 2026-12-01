@@ -58,22 +58,17 @@ export default async function ColumnistPage({ params, searchParams }: Props) {
         ← Todos os colunistas
       </Link>
 
-      <header className="mt-8 grid gap-8 border-b border-[var(--line)] pb-10 md:grid-cols-12">
-        <div className="md:col-span-3">
-          <ColumnistAvatar
-            name={columnist.name}
-            avatarUrl={columnist.avatarUrl}
-            size="lg"
-          />
-        </div>
-        <div className="md:col-span-9">
+      <header className="person-hero">
+        <ColumnistAvatar
+          name={columnist.name}
+          avatarUrl={columnist.avatarUrl}
+          size="lg"
+        />
+        <div>
           <p className="kicker">{columnist.role}</p>
-          <h1 className="mt-2 font-display text-4xl text-[var(--text)] md:text-5xl">
-            {columnist.name}
-          </h1>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-mist-muted">
-            {columnist.bio}
-          </p>
+          <h1 className="person-hero-name">{columnist.name}</h1>
+          <span className="person-rule" aria-hidden="true" />
+          <p className="person-hero-bio">{columnist.bio}</p>
         </div>
       </header>
 

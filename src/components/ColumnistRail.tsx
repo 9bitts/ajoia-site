@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ColumnistAvatar } from "@/components/ColumnistAvatar";
+import { PersonCard } from "@/components/PersonCard";
 import { getColumnists } from "@/lib/articles";
 
 export async function ColumnistRail() {
@@ -23,27 +23,9 @@ export async function ColumnistRail() {
           </Link>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="person-grid person-grid-4">
           {list.map((columnist) => (
-            <Link
-              key={columnist.slug}
-              href={`/colunistas/${columnist.slug}`}
-              className="group rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-5 transition-colors hover:border-gold/50"
-            >
-              <ColumnistAvatar
-                name={columnist.name}
-                avatarUrl={columnist.avatarUrl}
-                size="sm"
-                className="mb-4"
-              />
-              <h3 className="font-sans text-lg font-bold tracking-tight text-[var(--text)] group-hover:text-gold">
-                {columnist.name}
-              </h3>
-              <p className="kicker mt-1">{columnist.role}</p>
-              <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-mist-muted">
-                {columnist.bio}
-              </p>
-            </Link>
+            <PersonCard key={columnist.slug} columnist={columnist} compact />
           ))}
         </div>
       </div>

@@ -124,12 +124,9 @@ export default async function AllArticlesPage({ searchParams }: Props) {
       </div>
 
       {pages > 1 && (
-        <nav aria-label="Páginas" className="mt-6 flex flex-wrap items-center gap-2">
+        <nav aria-label="Páginas" className="desk-pager mt-6">
           {requested > 1 && (
-            <Link
-              href={listHref(q, status || "", requested - 1)}
-              className="inline-flex min-h-11 items-center border border-white/15 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
-            >
+            <Link href={listHref(q, status || "", requested - 1)}>
               Anterior
             </Link>
           )}
@@ -143,21 +140,13 @@ export default async function AllArticlesPage({ searchParams }: Props) {
                 key={item}
                 href={listHref(q, status || "", item)}
                 aria-current={item === requested ? "page" : undefined}
-                className={
-                  item === requested
-                    ? "inline-flex h-11 min-w-11 items-center justify-center border border-gold/70 px-2 text-sm text-gold"
-                    : "inline-flex h-11 min-w-11 items-center justify-center border border-white/15 px-2 text-sm text-mist-muted hover:text-white"
-                }
               >
                 {item}
               </Link>
             ),
           )}
           {requested < pages && (
-            <Link
-              href={listHref(q, status || "", requested + 1)}
-              className="inline-flex min-h-11 items-center border border-white/15 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
-            >
+            <Link href={listHref(q, status || "", requested + 1)}>
               Próxima
             </Link>
           )}

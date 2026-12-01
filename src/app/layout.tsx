@@ -10,6 +10,7 @@ import { siteConfig } from "@/data/site";
 import { shareImage } from "@/lib/seo";
 import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
+import "../styles/desk.css";
 
 const sans = Manrope({
   variable: "--font-sans",

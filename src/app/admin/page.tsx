@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { ArticleTable, type ArticleRow } from "@/components/admin/ArticleTable";
 import { AdminSearch, StatusFilters } from "@/components/admin/AdminSearch";
 import { ColumnistProfileForm } from "@/components/admin/ColumnistProfileForm";
+import { ColumnistAvatar } from "@/components/ColumnistAvatar";
 import { redirect } from "next/navigation";
 import { accountId } from "@/lib/account-id";
 import { prisma } from "@/lib/db";
@@ -57,17 +58,16 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
 
     return (
       <div>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">
-              Painel
-            </p>
-            <h1 className="mt-2 font-display text-4xl text-white">
-              Minhas matérias
-            </h1>
-            <p className="mt-2 text-sm text-mist-muted">
-              Olá, {session.user.name}. A publicação fica com a administração.
-            </p>
+        <header className="desk-page">
+          <div className="desk-identity">
+            {me ? (
+              <ColumnistAvatar name={me.name} avatarUrl={me.avatarUrl} size="lg" />
+            ) : null}
+            <div>
+              <p className="kicker">{me?.roleLabel || "Redação"}</p>
+              <h1 className="desk-title">{me?.name || session.user.name}</h1>
+              <p className="desk-lede">A publicação fica com os editores.</p>
+            </div>
           </div>
           <Link
             href="/admin/artigos/novo"
@@ -75,7 +75,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
           >
             Nova matéria
           </Link>
-        </div>
+        </header>
         {me && (
           <div className="mt-8">
             <ColumnistProfileForm
@@ -185,15 +185,13 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <header className="desk-page">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">
-            Painel
-          </p>
-          <h1 className="mt-2 font-display text-4xl text-white">Colunistas</h1>
-          <p className="mt-2 max-w-xl text-sm text-mist-muted">
+          <p className="kicker">Painel</p>
+          <h1 className="desk-title">Colunistas</h1>
+          <p className="desk-lede">
             Escolha uma pessoa para ver as matérias dela. A fila de avaliação
-            fica separada, no topo.
+            fica no topo, quando existe.
           </p>
         </div>
         <Link
@@ -202,7 +200,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
         >
           Nova matéria
         </Link>
-      </div>
+      </header>
 
       <div className="mt-8">
         <AdminSearch
@@ -213,66 +211,26 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       </div>
 
       {pendingRows.length > 0 && !q && (
-        <section className="mt-8">
-          <h2 className="text-[11px] uppercase tracking-[0.16em] text-amber-200">
-            {pendingCount} para avaliar
-          </h2>
-          <div className="mt-3">
-            <ArticleTable
-              rows={pendingRows}
-              showAuthor
-              empty="Nada na fila."
-            />
-            {pendingCount > pendingRows.length && (
-              <Link
-                href="/admin/pendencias"
-                className="mt-2 inline-flex text-xs uppercase tracking-[0.14em] text-gold"
-              >
-                Ver todas as {pendingCount} da fila
-              </Link>
-            )}
-          </div>
+        <section className="desk-queue">
+          <h2 className="kicker">{pendingCount} para avaliar</h2>
+          <ArticleTable rows={pendingRows} showAuthor empty="Nada na fila." />
+          {pendingCount > pendingRows.length && (
+            <Link href="/admin/pendencias" className="desk-back">
+              Ver todas as {pendingCount} da fila
+            </Link>
+          )}
         </section>
       )}
 
       <p className="mt-4">
-        <Link
-          href="/admin/pendencias"
-          className="text-xs uppercase tracking-[0.14em] text-mist-dim hover:text-white"
-        >
+        <Link href="/admin/pendencias" className="desk-back">
           Ver pendências e matérias não publicadas
         </Link>
       </p>
 
-      {columnists.some((user) => !user.avatarUrl || !user.bio.trim()) && (
-        <section className="mt-8">
-          <h2 className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-            Foto ou bio faltando
-          </h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {columnists
-              .filter((user) => !user.avatarUrl || !user.bio.trim())
-              .map((user) => (
-                <li key={user.id}>
-                  <Link
-                    href={`/admin/colunistas/${user.slug}`}
-                    className="inline-flex border border-white/15 px-3 py-1.5 text-sm text-mist hover:text-white"
-                  >
-                    {user.name}
-                    {!user.avatarUrl ? " · sem foto" : ""}
-                    {!user.bio.trim() ? " · sem bio" : ""}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
-
       {q && (
         <section className="mt-8">
-          <h2 className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-            Matérias
-          </h2>
+          <h2 className="kicker">Matérias</h2>
           <div className="mt-3">
             <ArticleTable
               rows={matchRows}
@@ -285,59 +243,45 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       )}
 
       <section className="mt-10">
-        <h2 className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
+        <h2 className="kicker">
           {q ? "Pessoas" : `${columnists.length} colunistas`}
         </h2>
         {visibleColumnists.length === 0 ? (
-          <p className="mt-4 text-sm text-mist-muted">
-            Nenhum colunista com esse nome.
-          </p>
+          <p className="desk-note">Nenhum colunista com esse nome.</p>
         ) : (
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="desk-people">
             {visibleColumnists.map((user) => {
               const count = counts.get(user.id) || { total: 0, pending: 0 };
-              const initials = user.name
-                .split(" ")
-                .filter(Boolean)
-                .slice(0, 2)
-                .map((part) => part[0])
-                .join("")
-                .toUpperCase();
+              const incomplete = !user.avatarUrl || !user.bio.trim();
               return (
                 <li key={user.id}>
-                  <Link
-                    href={`/admin/colunistas/${user.slug}`}
-                    className="flex h-full gap-3 border border-white/10 px-4 py-4 hover:border-gold/50"
-                  >
-                    {user.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={user.avatarUrl}
-                        alt=""
-                        className="h-11 w-11 shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 text-xs font-semibold text-gold">
-                        {initials}
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block truncate font-display text-xl text-white">
-                        {user.name}
-                      </span>
-                      <span className="mt-1 block truncate text-xs text-mist-dim">
-                        {user.roleLabel}
-                        {user.approved ? "" : " · conta não liberada"}
-                      </span>
-                      <span className="mt-2 block text-sm text-mist-muted">
-                        {count.total}{" "}
-                        {count.total === 1 ? "matéria" : "matérias"}
-                        {count.pending > 0 && (
-                          <span className="text-amber-200">
-                            {" "}
-                            · {count.pending} na fila
+                  <Link href={`/admin/colunistas/${user.slug}`} className="desk-person">
+                    <ColumnistAvatar name={user.name} avatarUrl={user.avatarUrl} size="md" />
+                    <span className="desk-person-copy">
+                      <span className="desk-person-name">{user.name}</span>
+                      <span className="kicker desk-person-role">{user.roleLabel}</span>
+                      {user.bio.trim() ? (
+                        <span className="desk-person-bio">{user.bio}</span>
+                      ) : null}
+                      <span className="desk-person-meta">
+                        <span>
+                          {count.total} {count.total === 1 ? "matéria" : "matérias"}
+                        </span>
+                        {count.pending > 0 ? (
+                          <span className="desk-badge" data-status="pending">
+                            {count.pending} na fila
                           </span>
-                        )}
+                        ) : null}
+                        {!user.approved ? (
+                          <span className="desk-badge" data-status="draft">
+                            Conta não liberada
+                          </span>
+                        ) : null}
+                        {incomplete ? (
+                          <span className="desk-badge" data-status="draft">
+                            Perfil incompleto
+                          </span>
+                        ) : null}
                       </span>
                     </span>
                   </Link>

@@ -36,23 +36,19 @@ export function ArticleTable({
   empty: string;
 }) {
   if (rows.length === 0) {
-    return (
-      <p className="border border-white/10 px-4 py-8 text-center text-sm text-mist-muted">
-        {empty}
-      </p>
-    );
+    return <p className="desk-empty">{empty}</p>;
   }
 
   return (
-    <div className="overflow-x-auto border border-white/10">
-      <table className="min-w-full text-left text-sm">
-        <thead className="border-b border-white/10 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
+    <div className="desk-table desk-table-stack">
+      <table>
+        <thead>
           <tr>
-            <th className="px-4 py-3 font-medium">Matéria</th>
-            <th className="px-4 py-3 font-medium">Seção</th>
-            <th className="px-4 py-3 font-medium">Status</th>
-            {showAuthor && <th className="px-4 py-3 font-medium">Colunista</th>}
-            <th className="px-4 py-3 font-medium">Data</th>
+            <th>Matéria</th>
+            <th>Seção</th>
+            <th>Status</th>
+            {showAuthor && <th>Colunista</th>}
+            <th>Data</th>
           </tr>
         </thead>
         <tbody>
@@ -68,13 +64,7 @@ export function ArticleTable({
                   : null
               }
               section={sectionLabel(article.section)}
-              statusClass={
-                article.status === "PUBLISHED"
-                  ? "text-emerald-300"
-                  : article.status === "PENDING"
-                    ? "text-amber-200"
-                    : "text-mist-muted"
-              }
+              status={article.status}
               statusLabel={articleStatusLabel(article.status)}
               authorName={showAuthor ? article.authorName || "" : undefined}
               authorHref={
