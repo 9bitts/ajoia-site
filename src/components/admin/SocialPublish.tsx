@@ -54,12 +54,25 @@ function when(iso: string) {
   });
 }
 
+function coverFileName(url: string) {
+  const name = decodeURIComponent(url.split("/").pop()?.split("?")[0] || "capa.jpg");
+  return name.includes(".") ? name : `${name}.jpg`;
+}
+
+function coverDownloadHref(url: string) {
+  return `${url}${url.includes("?") ? "&" : "?"}baixar=1`;
+}
+
 export function SocialPublish({
   articleId,
   published,
+  imageUrl,
+  imageAlt,
 }: {
   articleId: string;
   published: boolean;
+  imageUrl?: string | null;
+  imageAlt?: string;
 }) {
   const [data, setData] = useState<Payload | null>(null);
   const [texts, setTexts] = useState<Record<Network, string>>({
@@ -187,6 +200,33 @@ export function SocialPublish({
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-mist-muted">
         Um clique publica o texto desta caixa. Ajustar com IA reescreve para a rede, sem inventar fato. O que sai é o texto que está no ar, não um rascunho ainda não salvo.
       </p>
+      {imageUrl ? (
+        <div className="mt-5 flex flex-col gap-4 border border-white/10 p-4 sm:flex-row sm:items-center">
+          <div className="aspect-[16/10] w-full max-w-[220px] overflow-hidden border border-white/10 bg-black/40">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageUrl}
+              alt={imageAlt || "Foto de capa"}
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Foto de capa</p>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-mist-muted">
+              Baixe a imagem para publicar no Facebook, no Instagram e no X.
+            </p>
+            <a
+              href={coverDownloadHref(imageUrl)}
+              download={coverFileName(imageUrl)}
+              className="mt-3 inline-block border border-white/20 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-mist hover:border-mist/50 hover:text-white"
+            >
+              Baixar capa
+            </a>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-amber-100">Esta matéria está sem foto de capa para baixar.</p>
+      )}
       {!published && (
         <p className="mt-4 text-sm text-amber-100">
           Publique a matéria no site. Os botões do Facebook, do Instagram e do X ficam disponíveis em seguida.

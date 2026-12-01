@@ -107,6 +107,8 @@ export default async function EditArticlePage({ params }: Props) {
           <SocialPublish
             articleId={article.id}
             published={article.status === "PUBLISHED"}
+            imageUrl={source.imageUrl}
+            imageAlt={source.imageAlt}
           />
         </div>
       )}

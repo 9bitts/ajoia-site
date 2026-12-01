@@ -9,7 +9,7 @@ type Params = { params: Promise<{ path: string[] }> };
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-export async function GET(_req: Request, { params }: Params) {
+export async function GET(req: Request, { params }: Params) {
   const { path: parts } = await params;
   if (parts.some((part) => !part || part === "." || part === ".." || part.includes("\\"))) {
     return NextResponse.json({ error: "Inválido" }, { status: 400 });
@@ -41,12 +41,15 @@ export async function GET(_req: Request, { params }: Params) {
     return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   }
 
+  const download = new URL(req.url).searchParams.get("baixar") === "1";
+  const downloadName = path.basename(fullPath).replace(/["\r\n]/g, "");
   return new NextResponse(webStream, {
     headers: {
       "Content-Type": types[ext],
       "Content-Length": String(stat.size),
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": download ? "private, no-store" : "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
+      ...(download ? { "Content-Disposition": `attachment; filename="${downloadName}"` } : {}),
     },
   });
 }
