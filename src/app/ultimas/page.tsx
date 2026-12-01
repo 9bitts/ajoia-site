@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageNumbers } from "@/components/PageNumbers";
+import { Newsletter } from "@/components/Newsletter";
 import { StoryCard } from "@/components/StoryCard";
 import { archivePage, archivePath, getPublishedPage } from "@/lib/articles";
 import { pageMetadata } from "@/lib/seo";
@@ -25,6 +26,7 @@ export default async function UltimasPage({ searchParams }: Props) {
   if (requested > result.pages) redirect(result.pages <= 1 ? "/ultimas" : `/ultimas?page=${result.pages}`);
 
   return (
+    <>
     <div className="mx-auto max-w-content px-4 py-10 sm:px-5 md:py-14">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--line)] pb-6">
         <div>
@@ -52,5 +54,7 @@ export default async function UltimasPage({ searchParams }: Props) {
       )}
       <PageNumbers page={requested} pages={result.pages} path="/ultimas" />
     </div>
+    <Newsletter />
+    </>
   );
 }

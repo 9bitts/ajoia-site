@@ -1,4 +1,5 @@
 import { PersonCard } from "@/components/PersonCard";
+import { Newsletter } from "@/components/Newsletter";
 import { getColumnists } from "@/lib/articles";
 import { pageMetadata } from "@/lib/seo";
 
@@ -15,6 +16,7 @@ export default async function ColumnistsPage() {
   const columnists = await getColumnists();
 
   return (
+    <>
     <div className="mx-auto max-w-content px-5 py-12 md:py-16">
       <header className="max-w-2xl">
         <p className="kicker">Redação</p>
@@ -33,5 +35,7 @@ export default async function ColumnistsPage() {
         ))}
       </div>
     </div>
+    <Newsletter />
+    </>
   );
 }

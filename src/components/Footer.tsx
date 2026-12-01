@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
+import { NewsletterLine } from "@/components/Newsletter";
 import { institutionalLinks, navSections, sectionHref, siteConfig } from "@/data/site";
 
 export function Footer() {
@@ -69,6 +70,8 @@ export function Footer() {
           </ul>
         </div>
       </div>
+
+      <NewsletterLine />
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-content flex-col gap-3 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 text-xs text-white/45 md:flex-row md:items-center md:justify-between">

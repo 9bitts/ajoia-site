@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { PageNumbers } from "@/components/PageNumbers";
+import { Newsletter } from "@/components/Newsletter";
 import { StoryCard } from "@/components/StoryCard";
 import { navSections, sectionHref, siteConfig } from "@/data/site";
 import { archivePage, archivePath, getPublishedPage } from "@/lib/articles";
@@ -66,6 +67,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
   }
 
   return (
+    <>
     <div className="mx-auto max-w-content px-4 py-10 sm:px-5 md:py-14">
       <JsonLd data={sectionJsonLd(section)} />
       <header className="max-w-2xl border-b border-[var(--line)] pb-6">
@@ -91,5 +93,7 @@ export default async function SectionPage({ params, searchParams }: Props) {
       )}
       <PageNumbers page={requested} pages={result.pages} path={path} />
     </div>
+    <Newsletter />
+    </>
   );
 }

@@ -11,6 +11,7 @@ import { AuthorNote } from "@/components/AuthorNote";
 import { ArticleGallery } from "@/components/ArticleGallery";
 import { ArticleHtml } from "@/components/ArticleHtml";
 import { MoreArticles } from "@/components/MoreArticles";
+import { Newsletter } from "@/components/Newsletter";
 import {
   getArticleBySlug,
   getArticleGallery,
@@ -173,6 +174,8 @@ export default async function ArticlePage({ params }: Props) {
           )}
         </aside>
       </div>
+
+      <Newsletter />
 
       <MoreArticles
         excludeSlug={article.slug}

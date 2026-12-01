@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ColumnistAvatar } from "@/components/ColumnistAvatar";
 import { JsonLd } from "@/components/JsonLd";
 import { PageNumbers } from "@/components/PageNumbers";
+import { Newsletter } from "@/components/Newsletter";
 import { StoryCard } from "@/components/StoryCard";
 import { archivePage, archivePath, getColumnistBySlug, getPublishedPage } from "@/lib/articles";
 import { siteConfig } from "@/data/site";
@@ -52,6 +53,7 @@ export default async function ColumnistPage({ params, searchParams }: Props) {
   }
 
   return (
+    <>
     <div className="mx-auto max-w-content px-5 py-12 md:py-16">
       <JsonLd data={columnistJsonLd(columnist)} />
       <Link href="/colunistas" className="btn-ghost">
@@ -90,5 +92,7 @@ export default async function ColumnistPage({ params, searchParams }: Props) {
         <PageNumbers page={requested} pages={result.pages} path={path} />
       </section>
     </div>
+    <Newsletter />
+    </>
   );
 }
