@@ -8,6 +8,7 @@ const labels: Record<string, string> = {
   "login.success": "Entrou",
   "login.failure": "Falha de login",
   "article.publish": "Publicou",
+  "article.author": "Trocou o colunista",
   "article.delete": "Apagou matéria",
   "article.revision": "Enviou revisão",
   "article.revision_discard": "Descartou revisão",

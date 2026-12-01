@@ -46,6 +46,14 @@ type ArticleFormValues = {
   slug: string;
   secondarySections: string[];
   gallery: GalleryItem[];
+  authorId: string;
+};
+
+type ColumnistOption = {
+  id: string;
+  name: string;
+  roleLabel: string;
+  approved: boolean;
 };
 
 type Props = {
@@ -56,6 +64,7 @@ type Props = {
   accountApproved?: boolean;
   hasProposal?: boolean;
   author?: { name: string; email: string; approved: boolean } | null;
+  columnists?: ColumnistOption[];
 };
 
 export function ArticleForm({
@@ -66,6 +75,7 @@ export function ArticleForm({
   accountApproved = true,
   hasProposal = false,
   author,
+  columnists = [],
 }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
@@ -90,6 +100,11 @@ export function ArticleForm({
   async function onSubmit(status: ArticleStatusValue) {
     if (uploading) {
       setError("Espere a imagem terminar de subir antes de salvar.");
+      setMessage("");
+      return;
+    }
+    if (isAdmin && !form.authorId) {
+      setError("Escolha o colunista.");
       setMessage("");
       return;
     }
@@ -124,7 +139,8 @@ export function ArticleForm({
     setError("");
     setMessage("");
     try {
-      const payload = { ...form, status };
+      const { authorId, ...fields } = form;
+      const payload = isAdmin ? { ...fields, authorId, status } : { ...fields, status };
       const url =
         mode === "create" ? "/api/articles" : `/api/articles/${articleId}`;
       const res = await fetch(url, {
@@ -239,6 +255,32 @@ export function ArticleForm({
         </div>
       )}
       <div className="grid gap-5">
+        {isAdmin && (
+          <label className="block">
+            <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
+              Colunista
+            </span>
+            <select
+              value={form.authorId}
+              onChange={(e) => setForm({ ...form, authorId: e.target.value })}
+              className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+            >
+              <option value="">Escolha o colunista</option>
+              {columnists.map((columnist) => (
+                <option key={columnist.id} value={columnist.id}>
+                  {columnist.name}
+                  {columnist.roleLabel ? ` · ${columnist.roleLabel}` : ""}
+                  {columnist.approved ? "" : " — conta ainda não liberada"}
+                </option>
+              ))}
+            </select>
+            <p className="mt-2 text-xs text-mist-dim">
+              A matéria fica no nome deste colunista. Salvar rascunho deixa o
+              texto em Pendências, fora do ar, até alguém publicar.
+            </p>
+          </label>
+        )}
+
         <label className="block">
           <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
             Título

@@ -17,6 +17,7 @@ export const articleInputSchema = z.object({
   noindex: z.boolean().optional(),
   isOpinion: z.boolean().optional(),
   slug: z.string().optional(),
+  authorId: z.string().trim().max(40).optional(),
   secondarySections: z.array(z.string().max(40)).max(12).optional(),
   gallery: z
     .array(
@@ -42,6 +43,7 @@ export function articleInputError(error: z.ZodError) {
   if (field === "seoDescription") return "A descrição do Google passou do limite.";
   if (field === "imageAlt") return "A descrição da imagem passou do limite.";
   if (field === "imageUrl") return "A imagem precisa ser um arquivo enviado pela redação.";
+  if (field === "authorId") return "Escolha o colunista.";
   return "Dados inválidos. Revise título, texto e seção.";
 }
 

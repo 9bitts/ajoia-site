@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ArticleForm } from "@/components/admin/ArticleForm";
 import { accountId } from "@/lib/account-id";
+import { listAssignableColumnists } from "@/lib/article-author";
 import { prisma } from "@/lib/db";
 
 export default async function NewArticlePage() {
@@ -9,10 +10,14 @@ export default async function NewArticlePage() {
   const id = accountId(session);
   if (!session?.user || !id) redirect("/admin/login");
 
-  const me = await prisma.user.findUnique({
-    where: { id },
-    select: { approved: true },
-  });
+  const isAdmin = session.user.role === "ADMIN";
+  const [me, columnists] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id },
+      select: { approved: true },
+    }),
+    isAdmin ? listAssignableColumnists() : Promise.resolve([]),
+  ]);
 
   return (
     <div>
@@ -23,8 +28,9 @@ export default async function NewArticlePage() {
       <div className="mt-8">
         <ArticleForm
           mode="create"
-          isAdmin={session.user.role === "ADMIN"}
-          accountApproved={session.user.role === "ADMIN" || Boolean(me?.approved)}
+          isAdmin={isAdmin}
+          accountApproved={isAdmin || Boolean(me?.approved)}
+          columnists={columnists}
           initial={{
             title: "",
             dek: "",
@@ -44,6 +50,7 @@ export default async function NewArticlePage() {
             slug: "",
             secondarySections: [],
             gallery: [],
+            authorId: "",
           }}
         />
       </div>

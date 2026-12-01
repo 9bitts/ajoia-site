@@ -13,6 +13,7 @@ export function syncArticleSurfaces(opts: {
   sections?: string[];
   previousSections?: string[];
   authorSlug: string;
+  previousAuthorSlug?: string;
   status: Status;
 }) {
   const paths = [
@@ -47,6 +48,9 @@ export function syncArticleSurfaces(opts: {
   }
   if (opts.previousSlug && opts.previousSlug !== opts.slug) {
     paths.push(`/artigo/${opts.previousSlug}`);
+  }
+  if (opts.previousAuthorSlug && opts.previousAuthorSlug !== opts.authorSlug) {
+    paths.push(`/colunistas/${opts.previousAuthorSlug}`);
   }
 
   for (const path of paths) revalidatePath(path);

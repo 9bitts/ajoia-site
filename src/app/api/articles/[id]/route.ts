@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { resolveArticleAuthor } from "@/lib/article-author";
 import { articleInputError, articleInputSchema, articleSeoData, principalConflict } from "@/lib/article-input";
 import { sanitizeStoredBody } from "@/lib/article-html";
 import { syncArticleSurfaces } from "@/lib/article-publish";
@@ -171,6 +172,16 @@ export async function PUT(req: Request, { params }: Params) {
     return NextResponse.json({ error: coverError }, { status: 400 });
   }
 
+  const author = await resolveArticleAuthor({
+    role: session.user.role,
+    actorId: session.user.id,
+    requestedAuthorId: data.authorId,
+    currentAuthorId: existing.authorId,
+  });
+  if ("error" in author) {
+    return NextResponse.json({ error: author.error }, { status: author.statusCode });
+  }
+
   let slug = existing.slug;
   if (data.slug && data.slug !== existing.slug) {
     const candidate = slugify(data.slug);
@@ -219,6 +230,7 @@ export async function PUT(req: Request, { params }: Params) {
         secondarySections,
         status: resolved.status,
         slug,
+        authorId: author.authorId,
         imageUrl: data.imageUrl ?? null,
         featured,
         principal:
@@ -236,6 +248,7 @@ export async function PUT(req: Request, { params }: Params) {
             : null,
         ...articleSeoData(data, session.user.role, existing.noindex),
       },
+      include: { author: { select: { slug: true } } },
     });
     if (data.gallery) {
       await replaceArticleGallery(tx, id, galleryResult.items);
@@ -252,9 +265,22 @@ export async function PUT(req: Request, { params }: Params) {
     previousSection: existing.section,
     sections: article.secondarySections,
     previousSections: existing.secondarySections,
-    authorSlug: existing.author.slug,
+    authorSlug: article.author.slug,
+    previousAuthorSlug: existing.author.slug,
     status: article.status,
   });
+
+  if (author.authorId !== existing.authorId) {
+    await recordAudit({
+      action: "article.author",
+      actorId: session.user.id,
+      actorEmail: session.user.email,
+      targetType: "article",
+      targetId: article.id,
+      detail: `${existing.author.slug} → ${article.author.slug}`,
+      ip: clientIp(req),
+    });
+  }
 
   if (article.status === "PUBLISHED") {
     await recordAudit({

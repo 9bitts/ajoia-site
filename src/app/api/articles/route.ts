@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { resolveArticleAuthor } from "@/lib/article-author";
 import { articleInputError, articleInputSchema, articleSeoData, principalConflict } from "@/lib/article-input";
 import { sanitizeStoredBody } from "@/lib/article-html";
 import { syncArticleSurfaces } from "@/lib/article-publish";
@@ -106,6 +107,15 @@ export async function POST(req: Request) {
     return Boolean(existing);
   });
 
+  const author = await resolveArticleAuthor({
+    role: session.user.role,
+    actorId: id,
+    requestedAuthorId: data.authorId,
+  });
+  if ("error" in author) {
+    return NextResponse.json({ error: author.error }, { status: author.statusCode });
+  }
+
   const principal = session.user.role === "ADMIN" && Boolean(data.principal);
   const featured = session.user.role === "ADMIN" && Boolean(data.featured);
 
@@ -136,7 +146,7 @@ export async function POST(req: Request) {
         breaking: session.user.role === "ADMIN" ? Boolean(data.breaking) : false,
         imageUrl: data.imageUrl || null,
         slug,
-        authorId: id,
+        authorId: author.authorId,
         publishedAt: resolved.status === "PUBLISHED" ? new Date() : null,
         ...articleSeoData(data, session.user.role),
       },

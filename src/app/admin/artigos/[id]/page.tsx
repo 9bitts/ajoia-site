@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import { accountId } from "@/lib/account-id";
 import { ArticleForm } from "@/components/admin/ArticleForm";
 import { SocialPublish } from "@/components/admin/SocialPublish";
+import { listAssignableColumnists } from "@/lib/article-author";
 import { prisma } from "@/lib/db";
 import { sectionDefaultsToOpinion } from "@/lib/sections";
 import { parseGalleryJson } from "@/lib/gallery";
@@ -20,7 +21,9 @@ export default async function EditArticlePage({ params }: Props) {
   const article = await prisma.article.findUnique({
     where: { id },
     include: {
-      author: { select: { name: true, email: true, approved: true } },
+      author: {
+        select: { id: true, name: true, email: true, approved: true, roleLabel: true },
+      },
       gallery: { orderBy: { position: "asc" } },
     },
   });
@@ -33,13 +36,26 @@ export default async function EditArticlePage({ params }: Props) {
     redirect("/admin");
   }
 
-  const [me, revision] = await Promise.all([
+  const isAdmin = session.user.role === "ADMIN";
+  const [me, revision, columnists] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { approved: true },
     }),
     prisma.articleRevision.findUnique({ where: { articleId: article.id } }),
+    isAdmin ? listAssignableColumnists() : Promise.resolve([]),
   ]);
+  const authorOptions = columnists.some((columnist) => columnist.id === article.author.id)
+    ? columnists
+    : [
+        {
+          id: article.author.id,
+          name: article.author.name,
+          roleLabel: article.author.roleLabel,
+          approved: article.author.approved,
+        },
+        ...columnists,
+      ];
   const source = revision ?? article;
 
   return (
@@ -52,10 +68,11 @@ export default async function EditArticlePage({ params }: Props) {
         <ArticleForm
           mode="edit"
           articleId={article.id}
-          isAdmin={session.user.role === "ADMIN"}
-          accountApproved={session.user.role === "ADMIN" || Boolean(me?.approved)}
+          isAdmin={isAdmin}
+          accountApproved={isAdmin || Boolean(me?.approved)}
           hasProposal={Boolean(revision)}
           author={article.author}
+          columnists={authorOptions}
           initial={{
             title: source.title,
             dek: source.dek,
@@ -75,6 +92,7 @@ export default async function EditArticlePage({ params }: Props) {
               source.isOpinion ?? sectionDefaultsToOpinion(source.section),
             slug: source.slug,
             secondarySections: source.secondarySections,
+            authorId: article.authorId,
             gallery: revision
               ? parseGalleryJson(revision.galleryJson)
               : article.gallery.map((item) => ({
