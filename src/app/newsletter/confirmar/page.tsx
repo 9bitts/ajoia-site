@@ -29,7 +29,7 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
   if (subscriber && !subscriber.confirmed) {
     await prisma.newsletterSubscriber.update({
       where: { id: subscriber.id },
-      data: { confirmed: true, confirmedAt: new Date(), confirmToken: null },
+      data: { confirmed: true, confirmedAt: new Date() },
     });
     ok = true;
     void sendPortalMail({
@@ -50,20 +50,42 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
 
   return (
     <div className="mx-auto max-w-xl px-5 py-16">
-      <h1 className="font-display text-4xl text-white">Newsletter</h1>
-      <p className="mt-4 text-sm leading-relaxed text-mist-muted">
-        {ok
-          ? "Inscrição confirmada. O e-mail está na lista."
-          : "Este link não confirma mais. Peça uma nova inscrição no site."}
-      </p>
-      {ok && leave && (
-        <p className="mt-4 text-sm text-mist-muted">
-          Para sair da lista, use{" "}
-          <Link href={leave} className="text-mist hover:text-white">
-            este link
-          </Link>
-          .
-        </p>
+      {ok ? (
+        <>
+          <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Newsletter</p>
+          <h1 className="mt-3 font-display text-4xl text-white md:text-5xl">
+            Bem-vindo à família Ajoia
+          </h1>
+          <div className="mt-6 space-y-4 text-base leading-relaxed text-mist-muted">
+            <p>Sua inscrição está confirmada.</p>
+            <p>
+              Agora você faz parte de quem acompanha o Brasil de perto. Política, cidade, opinião
+              e o essencial de cada dia chegam sem ruído, com rigor e com o compromisso de contar
+              o que importa.
+            </p>
+            <p>
+              As melhores notícias do país, escolhidas por uma redação independente. Que bom ter
+              você com a gente.
+            </p>
+          </div>
+          {leave && (
+            <p className="mt-8 text-sm text-mist-muted">
+              Se um dia quiser sair, use{" "}
+              <Link href={leave} className="text-mist hover:text-white">
+                este link
+              </Link>
+              .
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <h1 className="font-display text-4xl text-white">Newsletter</h1>
+          <p className="mt-4 text-sm leading-relaxed text-mist-muted">
+            Este link não confirma mais. Peça uma nova inscrição no site e abra o e-mail mais
+            recente.
+          </p>
+        </>
       )}
     </div>
   );
