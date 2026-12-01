@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
@@ -12,14 +13,10 @@ export default async function MessagesAdminPage() {
   if (session.user.role !== "ADMIN") redirect("/admin");
 
   await purgeExpiredPersonalData().catch(() => undefined);
-  const [messages, subscribers] = await Promise.all([
-    prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-    prisma.newsletterSubscriber.findMany({
-      where: { confirmed: true },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    }),
-  ]);
+  const messages = await prisma.contactMessage.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 50,
+  });
 
   return (
     <div className="grid gap-12">
@@ -27,10 +24,15 @@ export default async function MessagesAdminPage() {
         <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Administração</p>
         <h1 className="mt-2 font-display text-4xl text-white">Caixa</h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mist-muted">
-          Contato e newsletter ficam nesta caixa e também seguem para {portalInbox()}.
+          Mensagens de contato ficam nesta caixa e também seguem para {portalInbox()}.
           {mailConfigured()
             ? " O envio pelo Gmail está ativo."
-            : " O envio pelo Gmail ainda não sai: falta a senha de app em GMAIL_APP_PASSWORD."}
+            : " O envio pelo Gmail ainda não sai: falta a senha de app em GMAIL_APP_PASSWORD."}{" "}
+          A lista da newsletter está em{" "}
+          <Link href="/admin/newsletter" className="text-gold">
+            Newsletter
+          </Link>
+          .
         </p>
       </div>
 
@@ -56,23 +58,6 @@ export default async function MessagesAdminPage() {
         )}
       </section>
 
-      <section>
-        <h2 className="font-display text-2xl text-white">Newsletter</h2>
-        {subscribers.length === 0 ? (
-          <p className="mt-4 text-sm text-mist-muted">Nenhuma inscrição ainda.</p>
-        ) : (
-          <ul className="mt-4 space-y-2 text-sm text-mist-muted">
-            {subscribers.map((item) => (
-              <li key={item.id} className="flex justify-between gap-4 border-b border-white/10 py-2">
-                <span className="text-white">{item.email}</span>
-                <span className="text-xs text-mist-dim">
-                  {item.createdAt.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </div>
   );
 }

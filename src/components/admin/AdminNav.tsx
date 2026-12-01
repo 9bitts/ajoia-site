@@ -42,6 +42,7 @@ export async function AdminNav() {
       links: [
         { href: "/admin/usuarios", label: "Contas", match: "prefix" },
         { href: "/admin/mensagens", label: "Caixa", match: "prefix" },
+        { href: "/admin/newsletter", label: "Newsletter", match: "prefix" },
         { href: "/admin/seguranca", label: "Segurança", match: "prefix" },
         { href: "/admin/auditoria", label: "Auditoria", match: "prefix" },
       ],

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { sendPortalMail } from "@/lib/mail";
+import { addConfirmedSubscriber } from "@/lib/newsletter-list";
 import { pageMetadata } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site-url";
 import { siteConfig } from "@/data/site";
@@ -37,6 +38,10 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
     });
   } else if (subscriber?.confirmed) {
     ok = true;
+  }
+
+  if (ok && subscriber) {
+    await addConfirmedSubscriber(subscriber.email);
   }
 
   const leave = subscriber?.unsubToken
