@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { siteConfig } from "@/data/site";
+import { sendPortalMail } from "@/lib/mail";
 import { reportError } from "@/lib/report-error";
 
 const SEGMENT_NAME = "Newsletter Ajoia";
@@ -144,6 +145,38 @@ export async function includeInNewsletter(email: string) {
 
 export function newsletterFrom() {
   return process.env.NEWSLETTER_FROM?.trim() || "Ajoia Brasil <newsletter@news.ajoiabrasil.com.br>";
+}
+
+export async function sendNewsletterConfirmation(opts: { to: string; confirmUrl: string; token: string }) {
+  const subject = `Confirme sua inscrição — ${siteConfig.name}`;
+  const text = [
+    `Para entrar na newsletter da ${siteConfig.name}, abra este link:`,
+    opts.confirmUrl,
+    "",
+    "Se você não pediu esta inscrição, ignore o e-mail.",
+  ].join("\n");
+
+  const api = resend();
+  if (!api) {
+    const sent = await sendPortalMail({ to: opts.to, subject, text });
+    return sent.sent ? { sent: true as const } : { sent: false as const };
+  }
+
+  const { error } = await api.emails.send(
+    {
+      from: newsletterFrom(),
+      to: [opts.to],
+      replyTo: siteConfig.email,
+      subject,
+      text,
+    },
+    { idempotencyKey: `newsletter-confirm/${opts.token}` }
+  );
+  if (error) {
+    reportError(describe(error), "resend-confirm");
+    return { sent: false as const };
+  }
+  return { sent: true as const };
 }
 
 export async function sendNewsletterEdition(input: {

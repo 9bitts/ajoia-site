@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { siteConfig } from "@/data/site";
 import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
-import { sendPortalMail } from "@/lib/mail";
+import { sendNewsletterConfirmation } from "@/lib/newsletter-list";
 import { clientIp } from "@/lib/rate-limit";
 import { absoluteUrl } from "@/lib/site-url";
 import { requireAdmin } from "@/lib/social/guard";
@@ -32,15 +31,10 @@ export async function POST(req: Request, { params }: Params) {
   }
 
   const confirmUrl = absoluteUrl(`/newsletter/confirmar?token=${confirmToken}`);
-  const sent = await sendPortalMail({
+  const sent = await sendNewsletterConfirmation({
     to: subscriber.email,
-    subject: `Confirme sua inscrição — ${siteConfig.name}`,
-    text: [
-      `Para entrar na newsletter da ${siteConfig.name}, abra este link:`,
-      confirmUrl,
-      "",
-      "Se você não pediu esta inscrição, ignore o e-mail.",
-    ].join("\n"),
+    confirmUrl,
+    token: confirmToken,
   });
 
   if (!sent.sent) {
