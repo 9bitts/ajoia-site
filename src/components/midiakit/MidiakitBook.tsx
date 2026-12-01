@@ -57,7 +57,7 @@ export function MidiakitBook({ pages }: Props) {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="flex items-center justify-between gap-3 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
         <BrandLogo size="sm" />
         <p className="hidden text-[11px] uppercase tracking-[0.22em] text-[#c6a35a] sm:block">
           Mídia Kit
@@ -65,26 +65,28 @@ export function MidiakitBook({ pages }: Props) {
         <button
           type="button"
           onClick={logout}
-          className="text-[11px] uppercase tracking-[0.16em] text-white/70 hover:text-white"
+          className="touch-manipulation text-[11px] uppercase tracking-[0.16em] text-white/70 hover:text-white"
         >
           Sair
         </button>
       </header>
 
-      <div className="relative flex flex-1 items-center justify-center px-3 pb-2 sm:px-20">
-        <button
-          type="button"
-          aria-label="Página anterior"
+      <div className="relative flex flex-1 items-center justify-center px-2 pb-2 sm:px-20">
+        <TurnButton
+          direction="left"
+          label="Página anterior"
           disabled={page === 1}
           onClick={() => go(page - 1)}
-          className="absolute left-1 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-[#c6a35a]/80 bg-[#1b1814]/95 text-[#e8c56b] shadow-lg transition hover:bg-[#c6a35a] hover:text-[#1b1814] disabled:cursor-default disabled:opacity-30 disabled:hover:bg-[#1b1814]/95 disabled:hover:text-[#e8c56b] sm:left-4 sm:h-14 sm:w-14"
-        >
-          <Arrow direction="left" />
-        </button>
+          className="absolute left-4 top-1/2 hidden -translate-y-1/2 sm:grid"
+        />
 
         <div
-          className="flex max-h-[calc(100dvh-8.5rem)] w-full max-w-6xl items-stretch justify-center"
-          onPointerDown={(event) => setDragStart(event.clientX)}
+          className="flex w-full max-w-6xl touch-pan-y items-stretch justify-center select-none"
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+            setDragStart(event.clientX);
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
           onPointerUp={(event) => {
             if (dragStart == null) return;
             const delta = event.clientX - dragStart;
@@ -96,7 +98,7 @@ export function MidiakitBook({ pages }: Props) {
         >
           <div
             aria-hidden
-            className="w-6 shrink-0 rounded-l-md sm:w-8"
+            className="w-5 shrink-0 rounded-l-md sm:w-8"
             style={{
               backgroundColor: "#2c261e",
               backgroundImage:
@@ -105,36 +107,51 @@ export function MidiakitBook({ pages }: Props) {
               boxShadow: "inset -8px 0 12px rgba(0,0,0,0.35)",
             }}
           />
-          <div className="relative min-w-0 bg-white shadow-[0_16px_36px_rgba(0,0,0,0.45)] sm:shadow-[10px_12px_0_#d9d3c7,18px_20px_0_#c2baad,0_28px_50px_rgba(0,0,0,0.45)]">
+          <div className="relative min-w-0 flex-1 bg-white shadow-[0_16px_36px_rgba(0,0,0,0.45)] sm:flex-none sm:shadow-[10px_12px_0_#d9d3c7,18px_20px_0_#c2baad,0_28px_50px_rgba(0,0,0,0.45)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               key={page}
               src={pageSrc(page)}
               alt={`Página ${page} do mídia kit`}
               draggable={false}
-              className={`block h-auto max-h-[calc(100dvh-7.5rem)] w-auto max-w-[calc(100vw-2.6rem)] bg-white sm:max-h-[calc(100dvh-8.5rem)] sm:max-w-[min(100%,calc(100vw-11rem))] ${
+              className={`block h-auto max-h-[calc(100dvh-13rem)] w-full bg-white [-webkit-touch-callout:none] sm:max-h-[calc(100dvh-8.5rem)] sm:w-auto sm:max-w-[min(100%,calc(100vw-11rem))] ${
                 direction > 0 ? "midiakit-turn-next" : "midiakit-turn-prev"
               }`}
             />
           </div>
         </div>
 
-        <button
-          type="button"
-          aria-label="Próxima página"
+        <TurnButton
+          direction="right"
+          label="Próxima página"
           disabled={page === pages}
           onClick={() => go(page + 1)}
-          className="absolute right-1 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-[#c6a35a]/80 bg-[#1b1814]/95 text-[#e8c56b] shadow-lg transition hover:bg-[#c6a35a] hover:text-[#1b1814] disabled:cursor-default disabled:opacity-30 disabled:hover:bg-[#1b1814]/95 disabled:hover:text-[#e8c56b] sm:right-4 sm:h-14 sm:w-14"
-        >
-          <Arrow direction="right" />
-        </button>
+          className="absolute right-4 top-1/2 hidden -translate-y-1/2 sm:grid"
+        />
       </div>
 
-      <footer className="flex flex-col items-center gap-2 px-4 pb-4 pt-3">
-        <p className="text-sm tabular-nums tracking-[0.14em] text-white/80" aria-live="polite">
+      <footer className="flex flex-col items-center gap-1 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">
+        <div className="flex items-center justify-center gap-5 sm:hidden">
+          <TurnButton
+            direction="left"
+            label="Página anterior"
+            disabled={page === 1}
+            onClick={() => go(page - 1)}
+          />
+          <p className="min-w-14 text-center text-sm tabular-nums tracking-[0.14em] text-white/80" aria-live="polite">
+            {page} / {pages}
+          </p>
+          <TurnButton
+            direction="right"
+            label="Próxima página"
+            disabled={page === pages}
+            onClick={() => go(page + 1)}
+          />
+        </div>
+        <p className="hidden text-sm tabular-nums tracking-[0.14em] text-white/80 sm:block" aria-live="polite">
           {page} / {pages}
         </p>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center">
           {Array.from({ length: pages }, (_, index) => {
             const number = index + 1;
             const current = number === page;
@@ -145,15 +162,45 @@ export function MidiakitBook({ pages }: Props) {
                 aria-label={`Ir para a página ${number}`}
                 aria-current={current ? "page" : undefined}
                 onClick={() => go(number)}
-                className={`h-1.5 rounded-full transition ${
-                  current ? "w-6 bg-[#c6a35a]" : "w-1.5 bg-white/35 hover:bg-white/70"
-                }`}
-              />
+                className="touch-manipulation grid h-11 w-8 place-items-center"
+              >
+                <span
+                  className={`h-1.5 rounded-full transition ${
+                    current ? "w-6 bg-[#c6a35a]" : "w-1.5 bg-white/35"
+                  }`}
+                />
+              </button>
             );
           })}
         </div>
       </footer>
     </div>
+  );
+}
+
+function TurnButton({
+  direction,
+  label,
+  disabled,
+  onClick,
+  className = "",
+}: {
+  direction: "left" | "right";
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={`touch-manipulation grid h-12 w-12 place-items-center rounded-full border border-[#c6a35a]/80 bg-[#1b1814]/95 text-[#e8c56b] shadow-lg transition hover:bg-[#c6a35a] hover:text-[#1b1814] disabled:cursor-default disabled:opacity-30 disabled:hover:bg-[#1b1814]/95 disabled:hover:text-[#e8c56b] sm:h-14 sm:w-14 ${className}`}
+    >
+      <Arrow direction={direction} />
+    </button>
   );
 }
 

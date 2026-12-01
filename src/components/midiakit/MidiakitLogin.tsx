@@ -31,7 +31,7 @@ export function MidiakitLogin() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-16">
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 pb-[max(4rem,env(safe-area-inset-bottom))] pt-[max(4rem,env(safe-area-inset-top))]">
       <BrandLogo size="md" />
       <p className="mt-10 text-[11px] uppercase tracking-[0.22em] text-[#c6a35a]">
         Apresentação comercial
