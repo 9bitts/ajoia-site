@@ -3,9 +3,12 @@ import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { auth } from "@/auth";
 import { AdminSearch } from "@/components/admin/AdminSearch";
+import { NewsletterComposer, type NewsletterArticle } from "@/components/admin/NewsletterComposer";
 import { NewsletterDesk, type SubscriberRow } from "@/components/admin/NewsletterDesk";
 import { prisma } from "@/lib/db";
 import { resendConfigured } from "@/lib/newsletter-list";
+import { isSectionSlug, sectionMeta } from "@/lib/sections";
+import { absoluteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +62,7 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
     ...(q ? { email: { contains: q, mode: "insensitive" } } : {}),
   };
 
-  const [confirmedCount, pendingCount, total, subscribers] = await Promise.all([
+  const [confirmedCount, pendingCount, total, subscribers, published] = await Promise.all([
     prisma.newsletterSubscriber.count({ where: { confirmed: true } }),
     prisma.newsletterSubscriber.count({ where: { confirmed: false } }),
     prisma.newsletterSubscriber.count({ where }),
@@ -68,6 +71,22 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
       orderBy: { createdAt: "desc" },
       skip: (requested - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
+    }),
+    prisma.article.findMany({
+      where: { status: "PUBLISHED" },
+      orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
+      take: 80,
+      select: {
+        id: true,
+        title: true,
+        dek: true,
+        slug: true,
+        section: true,
+        imageUrl: true,
+        imageAlt: true,
+        publishedAt: true,
+        author: { select: { name: true } },
+      },
     }),
   ]);
 
@@ -81,6 +100,27 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
     createdLabel: when(item.createdAt),
     confirmedLabel: item.confirmedAt ? when(item.confirmedAt) : null,
   }));
+
+  const articles: NewsletterArticle[] = published.map((item) => {
+    const imageUrl = item.imageUrl ? absoluteUrl(item.imageUrl) : "";
+    return {
+      id: item.id,
+      title: item.title,
+      dek: item.dek,
+      kicker: isSectionSlug(item.section) ? sectionMeta[item.section].label : item.section,
+      author: item.author.name,
+      dateLabel: item.publishedAt
+        ? item.publishedAt.toLocaleDateString("pt-BR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })
+        : "",
+      imageUrl: /^https?:\/\//i.test(imageUrl) ? imageUrl : "",
+      imageAlt: item.imageAlt || item.title,
+      articleUrl: absoluteUrl(`/artigo/${item.slug}`),
+    };
+  });
 
   const resendOn = resendConfigured();
 
@@ -98,7 +138,10 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
           : "A cópia para o Resend ainda não sai: falta RESEND_API_KEY."}
       </p>
 
-      <div className="mt-8 space-y-4">
+      <NewsletterComposer articles={articles} confirmedCount={confirmedCount} resendOn={resendOn} />
+
+      <h2 className="mt-14 font-display text-2xl text-white">Inscrições</h2>
+      <div className="mt-6 space-y-4">
         <AdminSearch
           action="/admin/newsletter"
           defaultValue={q}

@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { siteConfig } from "@/data/site";
 import { reportError } from "@/lib/report-error";
 
 const SEGMENT_NAME = "Newsletter Ajoia";
@@ -104,6 +105,84 @@ export async function addConfirmedSubscriber(email: string) {
   }
 
   return { ok: true as const };
+}
+
+export async function includeInNewsletter(email: string) {
+  const api = resend();
+  if (!api) return { ok: false as const, reason: "unconfigured" as const };
+
+  const current = await api.contacts.get({ email });
+  if (current.data?.unsubscribed) return { ok: true as const, skipped: true as const };
+  if (current.error && !missing(current.error)) {
+    reportError(describe(current.error), "resend-contact-get");
+    return { ok: false as const, reason: "failed" as const, message: current.error.message };
+  }
+
+  const segmentId = await newsletterSegmentId();
+  if (!current.data) {
+    const created = await api.contacts.create({
+      email,
+      unsubscribed: false,
+      ...(segmentId ? { segments: [{ id: segmentId }] } : {}),
+    });
+    if (created.error && !alreadyExists(created.error)) {
+      reportError(describe(created.error), "resend-contact-create");
+      return { ok: false as const, reason: "failed" as const, message: created.error.message };
+    }
+  }
+
+  if (segmentId) {
+    const added = await api.contacts.segments.add({ email, segmentId });
+    if (added.error && !alreadyExists(added.error) && !missing(added.error)) {
+      reportError(describe(added.error), "resend-segment-add");
+      return { ok: false as const, reason: "failed" as const, message: added.error.message };
+    }
+  }
+
+  return { ok: true as const, skipped: false as const };
+}
+
+export function newsletterFrom() {
+  return process.env.NEWSLETTER_FROM?.trim() || "Ajoia Brasil <newsletter@news.ajoiabrasil.com.br>";
+}
+
+export async function sendNewsletterEdition(input: {
+  name: string;
+  subject: string;
+  previewText: string;
+  html: string;
+  text: string;
+}) {
+  const api = resend();
+  if (!api) return { ok: false as const, reason: "unconfigured" as const };
+
+  const segmentId = await newsletterSegmentId();
+  if (!segmentId) {
+    return { ok: false as const, reason: "failed" as const, message: "sem segmento" };
+  }
+
+  const created = await api.broadcasts.create({
+    name: input.name,
+    from: newsletterFrom(),
+    replyTo: siteConfig.email,
+    subject: input.subject,
+    previewText: input.previewText || undefined,
+    html: input.html,
+    text: input.text,
+    segmentId,
+    send: true,
+  });
+
+  if (created.error || !created.data) {
+    if (created.error) reportError(describe(created.error), "resend-broadcast");
+    return {
+      ok: false as const,
+      reason: "failed" as const,
+      message: created.error?.message || "sem id",
+    };
+  }
+
+  return { ok: true as const, id: created.data.id };
 }
 
 export async function removeNewsletterSubscriber(email: string) {
