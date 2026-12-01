@@ -864,19 +864,19 @@ button.desk-filter {
     grid-template-columns: 1fr 1fr;
   }
 
-  .person-grid > .person-card.is-featured:first-child {
+  .person-grid:not(.person-grid-4) > .person-card.is-featured:first-child:not(.is-compact) {
     display: grid;
     grid-column: span 2;
     grid-template-columns: auto minmax(0, 1fr);
     column-gap: 1.25rem;
-    align-items: center;
+    align-items: start;
   }
 
-  .person-grid > .person-card.is-featured:first-child .person-card-copy {
+  .person-grid:not(.person-grid-4) > .person-card.is-featured:first-child:not(.is-compact) .person-card-copy {
     margin-top: 0;
   }
 
-  .person-grid > .person-card.is-featured:first-child .person-card-name {
+  .person-grid:not(.person-grid-4) > .person-card.is-featured:first-child:not(.is-compact) .person-card-name {
     font-family: var(--font-display), serif;
     font-size: clamp(1.8rem, 3vw, 2.35rem);
     font-weight: 520;
