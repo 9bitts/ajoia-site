@@ -17,7 +17,9 @@ export function ColumnistAvatar({ name, avatarUrl, size = "md", className = "" }
   const box = sizes[size];
   if (avatarUrl) {
     return (
-      <div className={`relative overflow-hidden rounded-full border-2 border-gold ${box} ${className}`}>
+      <div
+        className={`relative aspect-square shrink-0 overflow-hidden rounded-full border-2 border-gold ${box} ${className}`}
+      >
         <Image
           src={avatarUrl}
           alt={name}
@@ -39,7 +41,7 @@ export function ColumnistAvatar({ name, avatarUrl, size = "md", className = "" }
 
   return (
     <div
-      className={`flex items-center justify-center rounded-full border-2 border-gold font-display text-[var(--text)] ${box} ${className}`}
+      className={`flex aspect-square shrink-0 items-center justify-center rounded-full border-2 border-gold font-display text-[var(--text)] ${box} ${className}`}
     >
       {initials}
     </div>

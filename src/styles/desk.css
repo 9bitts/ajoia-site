@@ -472,6 +472,17 @@ button.desk-filter {
   transition: border-color 0.2s ease;
 }
 
+.desk-person > :first-child {
+  flex: 0 0 auto;
+}
+
+.desk-person img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+
 .desk-person:hover {
   border-color: var(--gold);
 }
