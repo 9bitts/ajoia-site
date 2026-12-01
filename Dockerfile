@@ -18,7 +18,7 @@ FROM node:20-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apt-get update -y && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -y && apt-get install -y openssl ca-certificates gosu && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /data/uploads && chown -R node:node /data
 
 COPY --from=builder /app/package.json ./
@@ -31,10 +31,12 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/scripts/link-columnist-photos.js ./scripts/link-columnist-photos.js
 COPY --from=builder /app/next.config.ts ./
 COPY --from=builder /app/src/lib/image-loader.ts ./src/lib/image-loader.ts
+COPY scripts/docker-entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 
-USER node
 EXPOSE 3000
 ENV HOSTNAME=0.0.0.0
 ENV UPLOAD_DIR=/data/uploads
 
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["sh", "-c", "npx prisma db push --skip-generate --accept-data-loss && node scripts/link-columnist-photos.js && npm run start -- -p ${PORT:-3000}"]

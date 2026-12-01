@@ -30,12 +30,7 @@ export default async function HomePage() {
     getLatestArticles(12),
     getPrincipalArticle(),
   ]);
-  const newest = latest[0];
-  const principalIsCurrent =
-    principal != null &&
-    newest != null &&
-    principal.publishedAt >= newest.publishedAt;
-  const lead = principalIsCurrent ? principal : newest;
+  const lead = principal ?? latest[0];
   const side = latest
     .filter((article) => article.slug !== lead?.slug)
     .slice(0, 2);

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { accountId } from "@/lib/account-id";
 import { clientIp, isRateLimited, recordUpload, uploadOverQuota } from "@/lib/rate-limit";
+import { reportError } from "@/lib/report-error";
 import { rejectCrossOrigin } from "@/lib/same-origin";
 import {
   BODY_TOO_LARGE,
@@ -80,7 +81,8 @@ export async function POST(req: Request) {
     await recordUpload(id, file.size);
     await recordMedia({ url, bytes: file.size, userId: id });
     return NextResponse.json({ url });
-  } catch {
+  } catch (error) {
+    reportError(error, "upload");
     return NextResponse.json(
       { error: "Falha ao processar o arquivo" },
       { status: 500 }
