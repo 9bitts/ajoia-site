@@ -4,12 +4,15 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { siteConfig } from "@/data/site";
 import { pageMetadata } from "@/lib/seo";
 
-export const metadata = pageMetadata({
-  title: "Assine",
-  description:
-    "Assine a Ajoia Brasil por R$ 25/mês e apoie o jornalismo independente com compromisso com os fatos.",
-  path: "/assine",
-});
+export const metadata = {
+  ...pageMetadata({
+    title: "Assine",
+    description:
+      "Assine a Ajoia Brasil por R$ 25/mês e apoie o jornalismo independente com compromisso com os fatos.",
+    path: "/assine",
+  }),
+  robots: { index: false, follow: false },
+};
 
 const benefits = [
   {

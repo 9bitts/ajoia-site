@@ -16,7 +16,6 @@ export async function GET() {
       "/",
       "/ultimas",
       "/colunistas",
-      "/assine",
       "/correcoes",
       ...institutionalLinks.map((link) => link.href),
       ...navSections.map((section) => sectionHref(section.slug)),

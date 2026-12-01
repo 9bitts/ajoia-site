@@ -13,14 +13,6 @@ import { institutionalLinks, navSections, sectionHref, siteConfig } from "@/data
 const goldButton =
   "inline-flex h-11 items-center border border-[#c6a35a] bg-[#111113] px-3 text-[11px] font-bold tracking-[0.16em] text-[#e8c56b] sm:px-4";
 
-function SubscribeLink() {
-  return (
-    <Link href="/assine" className={goldButton}>
-      ASSINE
-    </Link>
-  );
-}
-
 function MediaKitLink() {
   return (
     <Link href="/midiakit" className={goldButton}>
@@ -132,7 +124,6 @@ export function Header() {
                 compact
                 className="hidden text-[10px] tracking-[0.14em] text-mist-dim md:inline"
               />
-              <SubscribeLink />
               <MenuButton open={open} onClick={toggleMenu} />
             </div>
           </div>
@@ -160,7 +151,6 @@ export function Header() {
                   className="text-[10px] tracking-[0.14em] text-mist-dim"
                 />
                 <MediaKitLink />
-                <SubscribeLink />
               </div>
             </div>
           </div>
