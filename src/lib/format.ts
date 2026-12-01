@@ -28,11 +28,18 @@ export function saoPauloDay(iso: string) {
   }).format(new Date(iso));
 }
 
-export function formatDateLong(iso: string) {
-  const d = new Date(`${iso}T12:00:00`);
-  return d.toLocaleDateString("pt-BR", {
+/** Data e hora visíveis da matéria, no fuso de São Paulo. */
+export function formatDateTimeLong(iso: string) {
+  const parts = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
     day: "numeric",
     month: "long",
     year: "numeric",
-  });
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(iso));
+  const pick = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${pick("day")} de ${pick("month")} de ${pick("year")}, ${pick("hour")}h${pick("minute")}`;
 }

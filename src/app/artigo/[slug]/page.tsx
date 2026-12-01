@@ -18,7 +18,7 @@ import {
   getLatestArticles,
   getMoreArticles,
 } from "@/lib/articles";
-import { formatDateLong, saoPauloDay } from "@/lib/format";
+import { formatDateTimeLong, saoPauloDay } from "@/lib/format";
 import { findRedirectTarget } from "@/lib/redirects";
 import { articleJsonLd, articleMetadata } from "@/lib/seo";
 import { sectionMeta } from "@/lib/sections";
@@ -73,14 +73,6 @@ export default async function ArticlePage({ params }: Props) {
               {article.isOpinion && article.section !== "opiniao" && (
                 <span className="kicker">Opinião</span>
               )}
-              <time dateTime={article.publishedAt}>
-                {formatDateLong(article.date)}
-              </time>
-              {updatedDay !== publishedDay && (
-                <time dateTime={article.updatedAt}>
-                  Atualizado em {formatDateLong(updatedDay)}
-                </time>
-              )}
             </div>
             <h1 className="mt-3 font-display text-[1.85rem] leading-[1.08] text-[var(--text)] sm:text-4xl md:text-5xl">
               {article.title}
@@ -98,6 +90,18 @@ export default async function ArticlePage({ params }: Props) {
               >
                 {article.authorName}
               </Link>
+              <span aria-hidden="true"> · </span>
+              <time dateTime={article.publishedAt}>
+                {formatDateTimeLong(article.publishedAt)}
+              </time>
+              {updatedDay !== publishedDay && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <time dateTime={article.updatedAt}>
+                    Atualizado em {formatDateTimeLong(article.updatedAt)}
+                  </time>
+                </>
+              )}
             </p>
           </header>
 
