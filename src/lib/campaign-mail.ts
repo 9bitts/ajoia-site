@@ -1,5 +1,4 @@
 import { siteConfig } from "@/data/site";
-import { newsletterFrom } from "@/lib/newsletter-list";
 import { siteUrl } from "@/lib/site-url";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -97,8 +96,12 @@ export function normalizeDestinationUrl(raw?: string | null): string | null {
   return url.toString();
 }
 
+function newsletterFromAddress() {
+  return process.env.NEWSLETTER_FROM?.trim() || "Ajoia Brasil <newsletter@news.ajoiabrasil.com.br>";
+}
+
 export function campaignFromLine(fromName?: string | null): string {
-  const base = newsletterFrom();
+  const base = newsletterFromAddress();
   const match = base.match(/<([^>]+)>/);
   const email = match?.[1] || "newsletter@news.ajoiabrasil.com.br";
   const name = (fromName?.trim() || "Ajoia Brasil").replace(/[<>\r\n]/g, "").slice(0, 80);
