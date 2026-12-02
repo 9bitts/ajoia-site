@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { liftConsentSuppression } from "@/lib/campaigns";
 import { prisma } from "@/lib/db";
 import { sendPortalMail } from "@/lib/mail";
 import { addConfirmedSubscriber } from "@/lib/newsletter-list";
@@ -42,6 +43,7 @@ export default async function ConfirmNewsletterPage({ searchParams }: Props) {
   }
 
   if (ok && subscriber) {
+    await liftConsentSuppression(subscriber.email);
     await addConfirmedSubscriber(subscriber.email);
   }
 

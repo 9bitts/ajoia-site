@@ -161,7 +161,12 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
           : `${pendingCount} ainda não confirmaram o e-mail.`}{" "}
         {resendOn
           ? "Quem confirma também pode ser copiado para a lista Newsletter Ajoia, no Resend."
-          : "A cópia para o Resend ainda não sai: falta RESEND_API_KEY."}
+          : "A cópia para o Resend ainda não sai: falta RESEND_API_KEY."}{" "}
+        Para uma carta com lote, teste de assunto e o rastro de cada envio, use as{" "}
+        <Link href="/admin/campanhas" className="text-white underline">
+          campanhas
+        </Link>
+        .
       </p>
 
       <NewsletterRoster

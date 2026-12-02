@@ -1,3 +1,4 @@
+import { suppressEmail } from "@/lib/campaigns";
 import { prisma } from "@/lib/db";
 import { removeNewsletterSubscriber } from "@/lib/newsletter-list";
 import { pageMetadata } from "@/lib/seo";
@@ -26,6 +27,7 @@ export default async function LeaveNewsletterPage({ searchParams }: Props) {
   if (subscriber) {
     const removed = await removeNewsletterSubscriber(subscriber.email);
     if (removed.ok || removed.reason === "unconfigured") {
+      await suppressEmail(subscriber.email, "UNSUBSCRIBE");
       await prisma.newsletterSubscriber.delete({ where: { id: subscriber.id } });
       left = true;
     } else {

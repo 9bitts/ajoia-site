@@ -317,3 +317,84 @@ model StoreOrderLine {
 
   @@index([orderId])
 }
+
+model EmailCampaign {
+  id              String   @id @default(cuid())
+  name            String
+  subject         String
+  preheader       String?
+  bodyHtml        String
+  destinationUrl  String?
+  legalBasis      String   @default("CONSENT")
+  listSource      String?
+  audienceMode    String   @default("LISTA")
+  status          String   @default("DRAFT")
+  batchSize       Int      @default(40)
+  dailyCap        Int      @default(400)
+  sendWindowStart Int      @default(8)
+  sendWindowEnd   Int      @default(19)
+  autoContinue    Boolean  @default(false)
+  abSubject       String?
+  abSampleSize    Int      @default(0)
+  abWinner        String?
+  fromName        String?
+  replyTo         String?
+  lastError       String?
+  batchLockAt     DateTime?
+  scheduledBatchAt DateTime?
+  createdBy       String
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  recipients      EmailCampaignRecipient[]
+}
+
+model EmailCampaignRecipient {
+  id             String        @id @default(cuid())
+  campaignId     String
+  campaign       EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  email          String
+  name           String?
+  token          String        @unique @default(cuid())
+  status         String        @default("PENDING")
+  batchNumber    Int?
+  sentAt         DateTime?
+  openedAt       DateTime?
+  clickedAt      DateTime?
+  optedOutAt     DateTime?
+  bouncedAt      DateTime?
+  complainedAt   DateTime?
+  subjectVariant String?
+  claimedAt      DateTime?
+  attemptCount   Int           @default(0)
+  errorMessage   String?
+  resendEmailId  String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+  @@index([campaignId, sentAt])
+  @@index([resendEmailId])
+}
+
+model EmailSuppression {
+  id         String   @id @default(cuid())
+  email      String   @unique
+  reason     String
+  detail     String?
+  campaignId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model EmailCampaignTemplate {
+  id             String   @id @default(cuid())
+  name           String
+  subject        String
+  preheader      String?
+  bodyHtml       String
+  destinationUrl String?
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
