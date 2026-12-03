@@ -11,6 +11,49 @@ function day(date: Date) {
   return formatDate(saoPauloDay(date.toISOString()));
 }
 
+const figures = (desk: Newsroom) =>
+  [
+    { href: "#fila", label: "Na fila", value: desk.pendingCount, alert: false },
+    { href: "#fila", label: "Atrasadas", value: desk.lateCount, alert: desk.lateCount > 0 },
+    { href: "#doze-horas", label: "No ar (12 h)", value: desk.recentCount, alert: false },
+    {
+      href: "#doze-horas",
+      label: "Sem rede",
+      value: desk.missingSocialCount,
+      alert: desk.missingSocialCount > 0,
+    },
+    {
+      href: "#doze-horas",
+      label: "Fora da edição",
+      value: desk.missingEditionCount,
+      alert: desk.missingEditionCount > 0,
+    },
+    {
+      href: "/admin/materias?status=PUBLISHED",
+      label: "Publicadas",
+      value: desk.publishedCount,
+      alert: false,
+    },
+    {
+      href: "/admin/pendencias?status=DRAFT",
+      label: "Rascunhos",
+      value: desk.draftCount,
+      alert: false,
+    },
+    {
+      href: "#silencio",
+      label: "Em silêncio",
+      value: desk.quiet.length,
+      alert: desk.quiet.length > 0,
+    },
+    {
+      href: "#silencio",
+      label: "Nunca publicou",
+      value: desk.neverPublishedCount,
+      alert: false,
+    },
+  ] as const;
+
 export function NewsroomDesk({ desk }: { desk: Newsroom }) {
   const { now } = desk;
   const headline = desk.principal;
@@ -18,6 +61,27 @@ export function NewsroomDesk({ desk }: { desk: Newsroom }) {
 
   return (
     <div className="desk-board">
+      <section className="desk-tally" aria-label="Números da redação">
+        {figures(desk).map((item) => {
+          const alert = item.alert ? "true" : "false";
+          const body = (
+            <>
+              <span className="desk-tally-num">{item.value.toLocaleString("pt-BR")}</span>
+              <span className="desk-tally-label">{item.label}</span>
+            </>
+          );
+          return item.href.startsWith("#") ? (
+            <a key={item.label} href={item.href} data-alert={alert}>
+              {body}
+            </a>
+          ) : (
+            <Link key={item.label} href={item.href} data-alert={alert}>
+              {body}
+            </Link>
+          );
+        })}
+      </section>
+
       <section className="desk-card">
         <h2 className="kicker">Manchete</h2>
         {headline ? (
@@ -52,11 +116,14 @@ export function NewsroomDesk({ desk }: { desk: Newsroom }) {
         )}
       </section>
 
-      <section className="desk-queue">
+      <section id="fila" className="desk-queue">
         <h2 className="kicker">
           {desk.pendingCount === 0
             ? "Fila limpa"
             : `${desk.pendingCount} para avaliar`}
+          {desk.lateCount > 0
+            ? ` · ${desk.lateCount} ${desk.lateCount === 1 ? "atrasada" : "atrasadas"}`
+            : ""}
         </h2>
         {desk.pending.length === 0 ? (
           <p className="desk-note">Nada esperando avaliação.</p>
@@ -101,8 +168,8 @@ export function NewsroomDesk({ desk }: { desk: Newsroom }) {
         )}
       </section>
 
-      <section className="desk-card">
-        <h2 className="kicker">Últimas doze horas</h2>
+      <section id="doze-horas" className="desk-card">
+        <h2 className="kicker">Últimas doze horas · {desk.recentCount}</h2>
         {desk.recentCount === 0 ? (
           <p className="desk-note">Nenhuma matéria entrou no ar nesse período.</p>
         ) : desk.circulating.length === 0 ? (
@@ -159,8 +226,15 @@ export function NewsroomDesk({ desk }: { desk: Newsroom }) {
         </p>
       </section>
 
-      <section className="desk-card">
-        <h2 className="kicker">Em silêncio</h2>
+      <section id="silencio" className="desk-card">
+        <h2 className="kicker">
+          Em silêncio · {desk.quiet.length}
+          {desk.neverPublishedCount === 1
+            ? " · 1 nunca publicou"
+            : desk.neverPublishedCount > 1
+              ? ` · ${desk.neverPublishedCount} nunca publicaram`
+              : ""}
+        </h2>
         {desk.quiet.length === 0 ? (
           <p className="desk-note">
             Todos os colunistas ativos publicaram nas últimas duas semanas.

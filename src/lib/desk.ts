@@ -52,10 +52,27 @@ export function networkLabels(networks: string[]) {
 export async function loadNewsroom(now = new Date()) {
   const since = new Date(now.getTime() - TWELVE_HOURS);
   const quietBefore = new Date(now.getTime() - FORTNIGHT);
+  const lateBefore = new Date(now.getTime() - DAY);
 
-  const [pendingCount, pending, principal, featured, recent, columnists, publishedMax, sends] =
-    await Promise.all([
+  const [
+    pendingCount,
+    lateCount,
+    publishedCount,
+    draftCount,
+    pending,
+    principal,
+    featured,
+    recent,
+    columnists,
+    publishedMax,
+    sends,
+  ] = await Promise.all([
       prisma.article.count({ where: { status: "PENDING" } }),
+      prisma.article.count({
+        where: { status: "PENDING", updatedAt: { lte: lateBefore } },
+      }),
+      prisma.article.count({ where: { status: "PUBLISHED" } }),
+      prisma.article.count({ where: { status: "DRAFT" } }),
       prisma.article.findMany({
         where: { status: "PENDING" },
         orderBy: { updatedAt: "asc" },
@@ -101,17 +118,20 @@ export async function loadNewsroom(now = new Date()) {
     for (const id of editionArticleIds(send.targetId, send.detail)) mailed.add(id);
   }
 
-  const circulating = recent
-    .map((article) => ({
-      id: article.id,
-      title: article.title,
-      slug: article.slug,
-      authorName: article.author.name,
-      publishedAt: article.publishedAt,
-      missingSocial: networkLabels(article.socialPosts.map((post) => post.network)).length === 0,
-      missingEdition: !mailed.has(article.id),
-    }))
-    .filter((article) => article.missingSocial || article.missingEdition);
+  const recentRows = recent.map((article) => ({
+    id: article.id,
+    title: article.title,
+    slug: article.slug,
+    authorName: article.author.name,
+    publishedAt: article.publishedAt,
+    missingSocial: networkLabels(article.socialPosts.map((post) => post.network)).length === 0,
+    missingEdition: !mailed.has(article.id),
+  }));
+  const circulating = recentRows.filter(
+    (article) => article.missingSocial || article.missingEdition
+  );
+  const missingSocialCount = recentRows.filter((article) => article.missingSocial).length;
+  const missingEditionCount = recentRows.filter((article) => article.missingEdition).length;
 
   const lastByAuthor = new Map(
     publishedMax.map((row) => [row.authorId, row._max.publishedAt])
@@ -136,6 +156,12 @@ export async function loadNewsroom(now = new Date()) {
   return {
     now,
     pendingCount,
+    lateCount,
+    publishedCount,
+    draftCount,
+    missingSocialCount,
+    missingEditionCount,
+    neverPublishedCount: quiet.filter((user) => !user.lastPublishedAt).length,
     pending,
     principal,
     featured,
