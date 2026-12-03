@@ -201,7 +201,7 @@ export async function POST(req: Request) {
     actorEmail: gate.session.user.email,
     targetType: "article",
     targetId: article.id,
-    detail: `${included}|${skipped}|${draft.subject}`,
+    detail: `${included}|${skipped}|${draft.subject}\nids:${ids.join(",")}`,
     ip: clientIp(req),
   });
 

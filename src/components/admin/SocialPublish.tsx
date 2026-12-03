@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { weightedLength } from "@/lib/social/copy";
 
@@ -74,6 +75,7 @@ export function SocialPublish({
   imageUrl?: string | null;
   imageAlt?: string;
 }) {
+  const router = useRouter();
   const [data, setData] = useState<Payload | null>(null);
   const [texts, setTexts] = useState<Record<Network, string>>({
     FACEBOOK: "",
@@ -184,6 +186,7 @@ export function SocialPublish({
           },
         };
       });
+      router.refresh();
     } catch (error) {
       setFails((n) => ({
         ...n,

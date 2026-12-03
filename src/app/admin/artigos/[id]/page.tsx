@@ -5,6 +5,7 @@ import { ArticleForm } from "@/components/admin/ArticleForm";
 import { SocialPublish } from "@/components/admin/SocialPublish";
 import { listAssignableColumnists } from "@/lib/article-author";
 import { prisma } from "@/lib/db";
+import { networkLabels } from "@/lib/desk";
 import { sectionDefaultsToOpinion } from "@/lib/sections";
 import { parseGalleryJson } from "@/lib/gallery";
 
@@ -37,13 +38,28 @@ export default async function EditArticlePage({ params }: Props) {
   }
 
   const isAdmin = session.user.role === "ADMIN";
-  const [me, revision, columnists] = await Promise.all([
+  const [me, revision, columnists, socialPosts, editionHit] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { approved: true },
     }),
     prisma.articleRevision.findUnique({ where: { articleId: article.id } }),
     isAdmin ? listAssignableColumnists() : Promise.resolve([]),
+    isAdmin
+      ? prisma.socialPublication.findMany({
+          where: { articleId: article.id, ok: true },
+          select: { network: true },
+        })
+      : Promise.resolve([]),
+    isAdmin
+      ? prisma.auditLog.findFirst({
+          where: {
+            action: "newsletter.send",
+            OR: [{ targetId: article.id }, { detail: { contains: article.id } }],
+          },
+          select: { id: true },
+        })
+      : Promise.resolve(null),
   ]);
   const authorOptions = columnists.some((columnist) => columnist.id === article.author.id)
     ? columnists
@@ -100,6 +116,14 @@ export default async function EditArticlePage({ params }: Props) {
                   caption: item.caption,
                 })),
           }}
+          circulation={
+            isAdmin && article.status === "PUBLISHED"
+              ? {
+                  networks: networkLabels(socialPosts.map((post) => post.network)),
+                  inEdition: Boolean(editionHit),
+                }
+              : null
+          }
         />
       </div>
       {session.user.role === "ADMIN" && (

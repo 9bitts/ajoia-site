@@ -13,6 +13,8 @@ export type ArticleRow = {
   updatedAt: Date;
   authorName?: string;
   authorSlug?: string;
+  whenLabel?: string;
+  late?: boolean;
 };
 
 function sectionLabel(section: string) {
@@ -20,6 +22,7 @@ function sectionLabel(section: string) {
 }
 
 function when(article: ArticleRow) {
+  if (article.whenLabel) return article.whenLabel;
   const iso = (article.publishedAt ?? article.updatedAt).toISOString();
   return formatDate(saoPauloDay(iso));
 }
@@ -73,6 +76,7 @@ export function ArticleTable({
                   : null
               }
               whenLabel={when(article)}
+              late={article.late}
             />
           ))}
         </tbody>

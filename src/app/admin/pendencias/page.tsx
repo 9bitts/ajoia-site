@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ArticleTable, type ArticleRow } from "@/components/admin/ArticleTable";
 import { prisma } from "@/lib/db";
+import { ageLabel, waitedTooLong } from "@/lib/desk";
+import { formatDate, saoPauloDay } from "@/lib/format";
 import type { ArticleStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -30,17 +32,25 @@ export default async function PendingPage({ searchParams }: Props) {
     orderBy: { updatedAt: "desc" },
   });
 
-  const rows: ArticleRow[] = articles.map((article) => ({
-    id: article.id,
-    title: article.title,
-    slug: article.slug,
-    section: article.section,
-    status: article.status,
-    publishedAt: article.publishedAt,
-    updatedAt: article.updatedAt,
-    authorName: article.author.name,
-    authorSlug: article.author.slug,
-  }));
+  const now = new Date();
+  const rows: ArticleRow[] = articles.map((article) => {
+    const stamp = formatDate(saoPauloDay((article.updatedAt).toISOString()));
+    const late = article.status === "PENDING" && waitedTooLong(article.updatedAt, now);
+    return {
+      id: article.id,
+      title: article.title,
+      slug: article.slug,
+      section: article.section,
+      status: article.status,
+      publishedAt: article.publishedAt,
+      updatedAt: article.updatedAt,
+      authorName: article.author.name,
+      authorSlug: article.author.slug,
+      whenLabel:
+        article.status === "PENDING" ? `${ageLabel(article.updatedAt, now)} · ${stamp}` : undefined,
+      late,
+    };
+  });
 
   const filters = [
     { id: "", label: "Não publicadas" },
@@ -51,7 +61,7 @@ export default async function PendingPage({ searchParams }: Props) {
   return (
     <div>
       <Link href="/admin" className="desk-back">
-        ← Painel
+        ← Mesa
       </Link>
       <p className="kicker mt-4">Redação</p>
       <h1 className="desk-title">Pendências</h1>

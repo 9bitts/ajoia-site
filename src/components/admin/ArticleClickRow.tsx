@@ -21,6 +21,7 @@ export function ArticleClickRow({
   authorName,
   authorHref,
   whenLabel,
+  late = false,
 }: {
   href: string;
   title: string;
@@ -32,12 +33,16 @@ export function ArticleClickRow({
   authorName?: string;
   authorHref?: string | null;
   whenLabel: string;
+  late?: boolean;
 }) {
   const router = useRouter();
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
 
   return (
-    <tr className="cursor-pointer" onClick={() => router.push(href)}>
+    <tr
+      className={late ? "is-late cursor-pointer" : "cursor-pointer"}
+      onClick={() => router.push(href)}
+    >
       <td>
         <Link href={href} onClick={stop}>
           {title}
@@ -76,7 +81,9 @@ export function ArticleClickRow({
           )}
         </td>
       )}
-      <td data-label="Data">{whenLabel}</td>
+      <td data-label="Data" className={late ? "desk-late" : undefined}>
+        {whenLabel}
+      </td>
     </tr>
   );
 }

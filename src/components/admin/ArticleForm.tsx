@@ -56,6 +56,17 @@ type ColumnistOption = {
   approved: boolean;
 };
 
+type Circulation = {
+  networks: string[];
+  inEdition: boolean;
+};
+
+type CheckItem = {
+  state: "ready" | "gap" | "later";
+  label: string;
+  block: boolean;
+};
+
 type Props = {
   mode: "create" | "edit";
   articleId?: string;
@@ -65,6 +76,7 @@ type Props = {
   hasProposal?: boolean;
   author?: { name: string; email: string; approved: boolean } | null;
   columnists?: ColumnistOption[];
+  circulation?: Circulation | null;
 };
 
 export function ArticleForm({
@@ -76,6 +88,7 @@ export function ArticleForm({
   hasProposal = false,
   author,
   columnists = [],
+  circulation = null,
 }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
@@ -129,6 +142,9 @@ export function ArticleForm({
       status,
       dek: form.dek,
       imageAlt: form.imageAlt,
+      imageUrl: form.imageUrl,
+      section: form.section,
+      isOpinion: form.isOpinion,
     });
     if (seoError) {
       setError(seoError);
@@ -153,11 +169,11 @@ export function ArticleForm({
       setForm((f) => ({ ...f, status: json.proposal ? f.status : status }));
       setMessage(
         json.proposal
-          ? "Revisão guardada. O texto no ar não mudou. A administração publica a revisão quando aprovar."
+          ? "Revisão guardada. O texto no ar não mudou. Os editores publicam a revisão quando aprovarem."
           : status === "PUBLISHED"
             ? "Publicado no site."
             : status === "PENDING"
-              ? "Enviado para avaliação. A matéria só entra no ar quando a administração publicar."
+              ? "Enviado para avaliação. A matéria só entra no ar quando os editores publicarem."
               : "Rascunho salvo."
       );
       if (mode === "create") {
@@ -215,20 +231,20 @@ export function ArticleForm({
       {!isAdmin && !accountApproved && (
         <p className="border border-amber-200/30 bg-amber-200/10 px-4 py-3 text-sm text-amber-100">
           Sua conta ainda não foi liberada. Você pode escrever e salvar
-          rascunhos. O envio para publicação fica disponível depois que a
-          administração autorizar seu acesso.
+          rascunhos. O envio para publicação fica disponível depois que os
+          editores autorizarem seu acesso.
         </p>
       )}
       {!isAdmin && accountApproved && (
         <p className="text-sm text-mist-muted">
-          Enviar para avaliação coloca o texto na fila do administrador. Ele
-          lê e só então clica em publicar.
+          Enviar para avaliação coloca o texto na fila dos editores. Eles
+          leem e só então publicam.
         </p>
       )}
       {!isAdmin && form.status === "PUBLISHED" && (
         <p className="text-sm text-amber-100">
           Esta matéria está no ar. Salvar cria uma revisão e o texto publicado
-          continua no site até a administração publicar a versão nova.
+          continua no site até os editores publicarem a versão nova.
         </p>
       )}
       {isAdmin && hasProposal && (
@@ -462,8 +478,8 @@ export function ArticleForm({
             className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
           />
           <p className="mt-2 text-xs text-mist-dim">
-            Obrigatória para publicar. Se não houver foto própria, a seção usa
-            uma imagem padrão — descreva o que o leitor vê.
+            Obrigatória para publicar, junto com a foto. É o texto que descreve
+            a imagem para quem não a vê.
           </p>
         </label>
 
@@ -586,6 +602,8 @@ export function ArticleForm({
         )}
       </div>
 
+      <PublishChecklist form={form} initial={initial} circulation={circulation} />
+
       {error && <p className="text-sm text-red-300">{error}</p>}
       {message && <p className="text-sm text-emerald-300">{message}</p>}
 
@@ -601,7 +619,7 @@ export function ArticleForm({
         {isAdmin ? (
           <button
             type="button"
-            disabled={saving || uploading}
+            disabled={saving || uploading || publishBlocked(form, initial)}
             onClick={() => void onSubmit("PUBLISHED")}
             className="btn-primary text-xs uppercase tracking-[0.14em] disabled:opacity-50"
           >
@@ -627,6 +645,105 @@ export function ArticleForm({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+function publishBlocked(form: ArticleFormValues, initial: ArticleFormValues) {
+  return publishChecklist(form, null, initial).some((item) => item.block && item.state === "gap");
+}
+
+function legacyWithoutCover(initial: ArticleFormValues) {
+  return initial.status === "PUBLISHED" && !initial.imageUrl;
+}
+
+function publishChecklist(
+  form: ArticleFormValues,
+  circulation: Circulation | null,
+  initial: ArticleFormValues
+): CheckItem[] {
+  const opinionSection = sectionDefaultsToOpinion(form.section);
+  const sectionOk = isSectionSlug(form.section);
+  const missingCover = !form.imageUrl;
+  const items: CheckItem[] = [
+    {
+      state: missingCover ? "gap" : "ready",
+      label: "Foto de capa",
+      block: missingCover && !legacyWithoutCover(initial),
+    },
+    {
+      state: form.imageAlt.trim() ? "ready" : "gap",
+      label: "Descrição da foto",
+      block: true,
+    },
+    {
+      state: form.dek.trim() ? "ready" : "gap",
+      label: "Linha de apoio",
+      block: true,
+    },
+    {
+      state: sectionOk ? "ready" : "gap",
+      label: sectionOk ? `Seção ${sectionLabel(form.section)}` : "Seção",
+      block: true,
+    },
+    opinionSection && !form.isOpinion
+      ? { state: "gap", label: "Marque como opinião", block: true }
+      : {
+          state: "ready",
+          label: form.isOpinion ? "Marcada como opinião" : "Entra como notícia",
+          block: false,
+        },
+  ];
+
+  if (form.status === "PUBLISHED" && circulation) {
+    items.push({
+      state: circulation.networks.length > 0 ? "ready" : "gap",
+      label:
+        circulation.networks.length > 0
+          ? `Redes: ${circulation.networks.join(", ")}`
+          : "Ainda não foi para as redes",
+      block: false,
+    });
+    items.push({
+      state: circulation.inEdition ? "ready" : "gap",
+      label: circulation.inEdition
+        ? "Entrou na edição por e-mail"
+        : "Ainda não entrou na edição por e-mail",
+      block: false,
+    });
+  } else if (form.status !== "PUBLISHED") {
+    items.push({
+      state: "later",
+      label: "Redes e edição, depois que a matéria estiver no ar",
+      block: false,
+    });
+  }
+
+  return items;
+}
+
+function PublishChecklist({
+  form,
+  initial,
+  circulation,
+}: {
+  form: ArticleFormValues;
+  initial: ArticleFormValues;
+  circulation: Circulation | null;
+}) {
+  const items = publishChecklist(form, circulation, initial);
+  return (
+    <div>
+      <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
+        Antes de publicar
+      </p>
+      <ul className="desk-checks">
+        {items.map((item) => (
+          <li key={item.label} data-state={item.state}>
+            {item.label}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -88,6 +88,9 @@ export async function POST(req: Request) {
     status: resolved.status,
     dek: data.dek,
     imageAlt: data.imageAlt,
+    imageUrl: data.imageUrl,
+    section: data.section,
+    isOpinion: data.isOpinion,
   });
   if (seoError) {
     return NextResponse.json({ error: seoError }, { status: 400 });

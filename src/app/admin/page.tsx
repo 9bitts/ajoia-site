@@ -3,7 +3,9 @@ import { auth } from "@/auth";
 import { ArticleTable, type ArticleRow } from "@/components/admin/ArticleTable";
 import { AdminSearch, StatusFilters } from "@/components/admin/AdminSearch";
 import { ColumnistProfileForm } from "@/components/admin/ColumnistProfileForm";
+import { NewsroomDesk } from "@/components/admin/NewsroomDesk";
 import { ColumnistAvatar } from "@/components/ColumnistAvatar";
+import { loadNewsroom } from "@/lib/desk";
 import { redirect } from "next/navigation";
 import { accountId } from "@/lib/account-id";
 import { prisma } from "@/lib/db";
@@ -102,7 +104,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     );
   }
 
-  const [columnists, grouped, pendingCount, pending, matches] = await Promise.all([
+  const [columnists, grouped, matches, desk] = await Promise.all([
     prisma.user.findMany({
       where: { role: "COLUMNIST" },
       orderBy: { name: "asc" },
@@ -120,13 +122,6 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       by: ["authorId", "status"],
       _count: { _all: true },
     }),
-    prisma.article.count({ where: { status: "PENDING" } }),
-    prisma.article.findMany({
-      where: { status: "PENDING" },
-      include: { author: { select: { name: true, slug: true } } },
-      orderBy: { updatedAt: "desc" },
-      take: 12,
-    }),
     q
       ? prisma.article.findMany({
           where: {
@@ -140,6 +135,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
           take: 40,
         })
       : Promise.resolve([]),
+    loadNewsroom(),
   ]);
 
   const counts = new Map<string, { total: number; pending: number }>();
@@ -159,18 +155,6 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     );
   });
 
-  const pendingRows: ArticleRow[] = pending.map((article) => ({
-    id: article.id,
-    title: article.title,
-    slug: article.slug,
-    section: article.section,
-    status: article.status,
-    publishedAt: article.publishedAt,
-    updatedAt: article.updatedAt,
-    authorName: article.author.name,
-    authorSlug: article.author.slug,
-  }));
-
   const matchRows: ArticleRow[] = matches.map((article) => ({
     id: article.id,
     title: article.title,
@@ -187,11 +171,11 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
     <div>
       <header className="desk-page">
         <div>
-          <p className="kicker">Painel</p>
-          <h1 className="desk-title">Colunistas</h1>
+          <p className="kicker">Redação</p>
+          <h1 className="desk-title">Mesa</h1>
           <p className="desk-lede">
-            Escolha uma pessoa para ver as matérias dela. A fila de avaliação
-            fica no topo, quando existe.
+            A fila, a manchete e o que ainda não circulou. Os colunistas ficam
+            no fim da página.
           </p>
         </div>
         <Link
@@ -203,24 +187,16 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
       </header>
 
       <div className="mt-8">
+        <NewsroomDesk desk={desk} />
+      </div>
+
+      <div className="mt-8">
         <AdminSearch
           action="/admin"
           defaultValue={q}
           placeholder="Buscar colunista ou matéria"
         />
       </div>
-
-      {pendingRows.length > 0 && !q && (
-        <section className="desk-queue">
-          <h2 className="kicker">{pendingCount} para avaliar</h2>
-          <ArticleTable rows={pendingRows} showAuthor empty="Nada na fila." />
-          {pendingCount > pendingRows.length && (
-            <Link href="/admin/pendencias" className="desk-back">
-              Ver todas as {pendingCount} da fila
-            </Link>
-          )}
-        </section>
-      )}
 
       <p className="mt-4">
         <Link href="/admin/pendencias" className="desk-back">

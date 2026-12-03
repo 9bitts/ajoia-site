@@ -48,7 +48,8 @@ function when(date: Date) {
 }
 
 function readSend(detail: string | null) {
-  const match = detail?.match(/^(\d+)\|(\d+)\|(.*)$/);
+  const body = detail?.replace(/\nids:[a-z0-9,]+$/i, "") ?? null;
+  const match = body?.match(/^(\d+)\|(\d+)\|(.*)$/);
   if (!match) return { subject: detail || "Edição", included: null as number | null, skipped: null as number | null };
   return { subject: match[3], included: Number(match[1]), skipped: Number(match[2]) };
 }

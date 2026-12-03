@@ -1,4 +1,5 @@
 import { siteConfig } from "@/data/site";
+import { isSectionSlug, sectionDefaultsToOpinion } from "@/lib/sections";
 
 export const SEO_TITLE_MIN = 50;
 export const SEO_TITLE_MAX = 70;
@@ -34,13 +35,26 @@ export function publishSeoError(input: {
   status: string;
   dek: string;
   imageAlt: string;
+  imageUrl?: string | null;
+  section?: string;
+  isOpinion?: boolean;
+  allowMissingImage?: boolean;
 }) {
   if (input.status !== "PUBLISHED") return null;
-  if (!input.dek.trim()) {
-    return "O subtítulo entra como descrição no Google. Preencha antes de publicar.";
+  if (!input.imageUrl?.trim() && !input.allowMissingImage) {
+    return "A matéria precisa de foto de capa antes de ir ao ar.";
   }
   if (!input.imageAlt.trim()) {
     return "Descreva a imagem de capa antes de publicar. Esse texto é o alt da foto.";
+  }
+  if (!input.dek.trim()) {
+    return "A linha de apoio entra como descrição no Google. Preencha antes de publicar.";
+  }
+  if (input.section && !isSectionSlug(input.section)) {
+    return "Escolha uma seção.";
+  }
+  if (input.section && sectionDefaultsToOpinion(input.section) && !input.isOpinion) {
+    return "Editorial, Opinião e Tema Livre entram marcados como opinião.";
   }
   return null;
 }

@@ -158,6 +158,11 @@ export async function PUT(req: Request, { params }: Params) {
     status: resolved.status,
     dek: data.dek,
     imageAlt: data.imageAlt,
+    imageUrl: data.imageUrl,
+    section: data.section,
+    isOpinion: data.isOpinion,
+    allowMissingImage:
+      existing.status === "PUBLISHED" && !existing.imageUrl && !data.imageUrl?.trim(),
   });
   if (seoError) {
     return NextResponse.json({ error: seoError }, { status: 400 });
@@ -325,7 +330,7 @@ export async function DELETE(req: Request, { params }: Params) {
   }
   if (session.user.role !== "ADMIN" && existing.status === "PUBLISHED") {
     return NextResponse.json(
-      { error: "Matéria publicada só pode ser retirada pela administração." },
+      { error: "Matéria publicada só pode ser retirada pelos editores." },
       { status: 403 }
     );
   }
