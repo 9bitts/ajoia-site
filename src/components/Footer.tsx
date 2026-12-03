@@ -1,13 +1,69 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
 import { NewsletterLine } from "@/components/Newsletter";
-import { institutionalLinks, navSections, sectionHref, siteConfig } from "@/data/site";
+import {
+  footerAjoia,
+  footerInstitucional,
+  footerLivraria,
+  footerSupport,
+  navSections,
+  sectionHref,
+  siteConfig,
+} from "@/data/site";
+
+const columnTitle =
+  "text-[11px] font-bold uppercase leading-relaxed tracking-[0.14em] text-white/45";
+
+const itemClass =
+  "flex min-h-11 items-center text-sm text-white/75 transition-colors hover:text-[#e8c56b]";
+
+function Column({
+  title,
+  titleHref,
+  links,
+}: {
+  title: string;
+  titleHref?: string;
+  links: readonly { href: string; label: string }[];
+}) {
+  const titleClass = titleHref
+    ? `${columnTitle} transition-colors hover:text-[#e8c56b]`
+    : columnTitle;
+
+  return (
+    <div>
+      {titleHref ? (
+        <Link href={titleHref} className={`inline-block max-w-[12rem] ${titleClass}`}>
+          {title}
+        </Link>
+      ) : (
+        <p className={`max-w-[12rem] ${columnTitle}`}>{title}</p>
+      )}
+      <ul className="mt-3">
+        {links.map((link) => (
+          <li key={`${title}-${link.href}-${link.label}`}>
+            <Link href={link.href} className={itemClass}>
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function Footer() {
+  const sections = navSections
+    .filter((section) => section.slug !== "colunistas")
+    .map((section) => ({
+      href: sectionHref(section.slug),
+      label: section.label,
+    }));
+
   return (
     <footer className="on-dark border-t border-[#e8c56b]/30 bg-[#111113] text-white">
-      <div className="mx-auto grid max-w-content gap-12 px-5 py-16 md:grid-cols-12">
-        <div className="md:col-span-5">
+      <div className="mx-auto grid max-w-content gap-x-8 gap-y-12 px-5 py-16 md:grid-cols-2 lg:grid-cols-12">
+        <div className="md:col-span-2 lg:col-span-3">
           <BrandLogo href="/" size="lg" />
           <p className="mt-4 max-w-md text-sm leading-relaxed text-white/70">
             Compromisso com os fatos, ética profissional e liberdade de
@@ -18,56 +74,24 @@ export function Footer() {
           </p>
         </div>
 
-        <div className="md:col-span-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">
-            Seções
-          </p>
-          <ul className="mt-3">
-            {navSections.map((section) => (
-              <li key={section.slug}>
-                <Link
-                  href={sectionHref(section.slug)}
-                  className="flex min-h-11 items-center text-sm text-white/75 transition-colors hover:text-[#e8c56b]"
-                >
-                  {section.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href="/livraria"
-                className="flex min-h-11 items-center text-sm font-semibold text-[#e8c56b]"
-              >
-                Livraria
-              </Link>
-            </li>
-          </ul>
+        <div className="lg:col-span-2">
+          <Column title="Institucional" links={footerInstitucional} />
         </div>
 
-        <div className="md:col-span-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">
-            Institucional
-          </p>
-          <ul className="mt-3">
-            {institutionalLinks.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  className="flex min-h-11 items-center text-sm text-white/75 transition-colors hover:text-[#e8c56b]"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href="/assine"
-                className="flex min-h-11 items-center text-sm font-semibold text-[#e8c56b]"
-              >
-                Assine
-              </Link>
-            </li>
-          </ul>
+        <div className="lg:col-span-2">
+          <Column title="A AJOIA Brasil" links={footerAjoia} />
+        </div>
+
+        <div className="lg:col-span-2">
+          <Column title="Seções" links={sections} />
+        </div>
+
+        <div className="lg:col-span-1">
+          <Column title="Livraria, AJOIA Brasil" titleHref="/livraria" links={footerLivraria} />
+        </div>
+
+        <div className="lg:col-span-2">
+          <Column title="Apoie o jornalismo independente" links={footerSupport} />
         </div>
       </div>
 

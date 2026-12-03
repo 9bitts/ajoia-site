@@ -22,7 +22,7 @@ export async function resolveArticleStatus(opts: {
 
   if (opts.requested === "PUBLISHED") {
     return {
-      error: "Só a administração pode publicar.",
+      error: "Só os editores podem publicar.",
       statusCode: 403,
     };
   }
@@ -35,7 +35,7 @@ export async function resolveArticleStatus(opts: {
     if (!user?.active || !user.approved) {
       return {
         error:
-          "Sua conta ainda não foi liberada. Salve como rascunho até a administração autorizar o envio.",
+          "Sua conta ainda não foi liberada. Salve como rascunho até os editores autorizarem o envio.",
         statusCode: 403,
       };
     }

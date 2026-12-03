@@ -6,7 +6,9 @@ export const siteConfig = {
     "Portal de jornalismo independente com compromisso com os fatos, ética profissional e liberdade de expressão.",
   url: "https://ajoiabrasil.com.br",
   city: "Belo Horizonte",
-  founded: "2025",
+  founded: "2025-09-07",
+  foundedLabel: "07 de setembro de 2025",
+  cnpj: "64.777.514/0001-30",
   president: "José Aparecido Ribeiro",
   email: "contato@ajoiabrasil.com.br",
   social: {
@@ -44,16 +46,30 @@ export const navSections = [
   { slug: "economia", label: "Economia" },
 ] as const;
 
-export const institutionalLinks = [
+export const footerInstitucional = [
   { href: "/quem-somos", label: "Quem Somos" },
   { href: "/responsabilidade-social", label: "Responsabilidade Social" },
   { href: "/diretrizes", label: "Diretrizes" },
-  { href: "/expediente", label: "Expediente" },
-  { href: "/midia-kit", label: "Mídia Kit" },
-  { href: "/contato", label: "Contato" },
-  { href: "/correcoes", label: "Correções" },
+  { href: "/termos-de-uso", label: "Termos de uso" },
   { href: "/privacidade", label: "Privacidade" },
-  { href: "/artigo/termos-de-uso", label: "Termos de uso" },
+] as const;
+
+export const footerAjoia = [
+  { href: "/expediente", label: "Expediente" },
+  { href: "/contato", label: "Contato" },
+  { href: "/colunistas", label: "Colunistas" },
+] as const;
+
+export const footerLivraria = [{ href: "/colunistas", label: "Autores" }] as const;
+
+export const footerSupport = [{ href: "/midia-kit", label: "Mídia Kit" }] as const;
+
+/** Menu móvel e sitemap. Assine fica escondido por enquanto. Correções fica fora deste menu. */
+export const institutionalLinks = [
+  ...footerInstitucional,
+  { href: "/expediente", label: "Expediente" },
+  { href: "/contato", label: "Contato" },
+  { href: "/midia-kit", label: "Mídia Kit" },
 ] as const;
 
 export const missao =

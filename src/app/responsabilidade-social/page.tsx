@@ -8,7 +8,7 @@ export const metadata = pageMetadata({
 });
 
 const paragraphs = [
-  "A AJOIA é formada por profissionais que atuam com o principal objetivo do jornalismo; a dedicação e o compromisso com os fatos. Profissionais experientes, não se permitem a contaminação ideológica, tendências ou por oportunismos. Isso não significa que não tenham consciência de suas convicções de qualquer natureza, pois é justamente nessa consciência que estão os pilares da cidadania que os orienta e que aplicam na prática do seu trabalho.",
+  "A AJOIA Brasil é formada por profissionais que atuam com o principal objetivo do jornalismo; a dedicação e o compromisso com os fatos. Profissionais experientes, não se permitem a contaminação ideológica, tendências ou por oportunismos. Isso não significa que não tenham consciência de suas convicções de qualquer natureza, pois é justamente nessa consciência que estão os pilares da cidadania que os orienta e que aplicam na prática do seu trabalho.",
   "Essa premissa cabe na compreensão mais lúcida para tratativas daquilo que nos envolve enquanto sociedade, criando fatores para uma melhor convivência.",
   "Valoriza todos os movimentos, populares ou não, mas valoriza também bom senso, o conhecimento e o discernimento, não permitindo com isso a massificação do pensamento único.",
   "A Responsabilidade Social é um destes fatores. Muitos valores já estão inseridos no seu próprio estatuto como condição para sua existência e princípios, construindo, assim, seu apoio às responsabilidades sociais. Ética e transparência estão entre esses valores.",

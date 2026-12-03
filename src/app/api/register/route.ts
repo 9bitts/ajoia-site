@@ -21,7 +21,7 @@ const registerSchema = z.object({
 });
 
 const PENDING_MESSAGE =
-  "Pedido recebido. A administração precisa liberar a conta antes do primeiro acesso.";
+  "Pedido recebido. Os editores precisam liberar a conta antes do primeiro acesso.";
 
 export async function POST(req: Request) {
   const origin = rejectCrossOrigin(req);
@@ -98,7 +98,7 @@ export async function POST(req: Request) {
     text: [
       `Olá, ${data.name.trim()}.`,
       "",
-      "Recebemos o pedido de acesso à redação. A conta só entra no ar depois que a administração liberar.",
+      "Recebemos o pedido de acesso à redação. A conta só entra no ar depois que os editores liberarem.",
       "Até lá, o login não abre.",
     ].join("\n"),
   });

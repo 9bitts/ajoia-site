@@ -100,7 +100,7 @@ export function LoginForm() {
         {loading ? "Entrando…" : "Entrar"}
       </button>
       <p className="text-center text-sm text-mist-muted">
-        Jornalista novo?{" "}
+        Associado novo?{" "}
         <Link href="/admin/cadastro" className="text-mist hover:text-white">
           Criar conta
         </Link>
