@@ -99,13 +99,22 @@ export function mapArticle(article: ArticleWithAuthor): PublicArticle {
   };
 }
 
+function columnistPortrait(slug: string, avatarUrl: string | null | undefined) {
+  const url = `/images/colunistas/${slug}.jpg`;
+  const file = path.join(process.cwd(), "public", "images", "colunistas", `${slug}.jpg`);
+  const hasFile = existsSync(file);
+  if (slug === "redacao" && hasFile) return url;
+  if (avatarUrl) return avatarUrl;
+  return hasFile ? url : null;
+}
+
 export function mapColumnist(user: User): PublicColumnist {
   return {
     slug: user.slug,
     name: user.name,
     role: user.roleLabel,
     bio: user.bio,
-    avatarUrl: user.avatarUrl,
+    avatarUrl: columnistPortrait(user.slug, user.avatarUrl),
     featured: user.featured,
   };
 }
@@ -277,7 +286,7 @@ export async function getAuthorProfile(slug: string) {
     name: row.name,
     role: row.roleLabel,
     bio: row.bio.trim(),
-    avatarUrl: row.avatarUrl,
+    avatarUrl: columnistPortrait(row.slug, row.avatarUrl),
   };
   return profile;
 }
