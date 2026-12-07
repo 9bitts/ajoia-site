@@ -11,3 +11,13 @@ export const prisma =
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
 }
+
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.NEXT_PHASE !== "phase-production-build" &&
+  process.env.NEXT_RUNTIME !== "edge"
+) {
+  void import("@/lib/intake-schedule").then(({ startIntakeSchedule }) => {
+    startIntakeSchedule();
+  });
+}
