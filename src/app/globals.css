@@ -855,3 +855,24 @@ html.intro-lock body {
   filter: blur(6px);
 }
 
+.news-alert {
+  animation: news-alert-in 0.22s ease-out;
+}
+
+@keyframes news-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-alert {
+    animation: none;
+  }
+}
+

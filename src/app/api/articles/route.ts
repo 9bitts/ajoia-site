@@ -11,6 +11,7 @@ import { resolveArticleStatus } from "@/lib/editorial";
 import { replaceArticleGallery, sanitizeGallery } from "@/lib/gallery";
 import { imageUrlError } from "@/lib/image-url";
 import { sendPortalMail } from "@/lib/mail";
+import { announcePublishedArticle } from "@/lib/news-alert";
 import { clientIp } from "@/lib/rate-limit";
 import { rejectCrossOrigin } from "@/lib/same-origin";
 import { publishSeoError } from "@/lib/seo-rules";
@@ -181,6 +182,9 @@ export async function POST(req: Request) {
       subject: `[Publicação] ${article.title}`,
       text: `${session.user.name} publicou ${article.slug}.`,
     });
+    if (!article.noindex) {
+      announcePublishedArticle({ title: article.title, slug: article.slug });
+    }
   }
 
   return NextResponse.json({ article }, { status: 201 });

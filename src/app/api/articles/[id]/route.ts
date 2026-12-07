@@ -10,6 +10,7 @@ import { resolveArticleStatus } from "@/lib/editorial";
 import { replaceArticleGallery, galleryJson, sanitizeGallery } from "@/lib/gallery";
 import { imageUrlError } from "@/lib/image-url";
 import { sendPortalMail } from "@/lib/mail";
+import { announcePublishedArticle } from "@/lib/news-alert";
 import { clientIp } from "@/lib/rate-limit";
 import { rememberSlug } from "@/lib/redirects";
 import { rejectCrossOrigin } from "@/lib/same-origin";
@@ -302,6 +303,9 @@ export async function PUT(req: Request, { params }: Params) {
         subject: `[Publicação] ${article.title}`,
         text: `${session.user.name} publicou ${article.slug}.`,
       });
+      if (!article.noindex) {
+        announcePublishedArticle({ title: article.title, slug: article.slug });
+      }
     }
   }
 

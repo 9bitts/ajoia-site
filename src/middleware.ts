@@ -77,7 +77,7 @@ function withSecurity(response: NextResponse, csp: string) {
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), payment=()"
+    "camera=(), microphone=(), geolocation=(), payment=(), notifications=(self)"
   );
   if (process.env.NODE_ENV === "production") {
     response.headers.set(

@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Analytics } from "@/components/Analytics";
 import { IntroSplash } from "@/components/IntroSplash";
+import { NewsAlertPrompt } from "@/components/NewsAlertPrompt";
 
 export function SiteChrome({
   header,
@@ -28,6 +29,7 @@ export function SiteChrome({
       <main>{children}</main>
       {footer}
       <Analytics />
+      <NewsAlertPrompt />
     </>
   );
 }

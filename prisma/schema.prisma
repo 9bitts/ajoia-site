@@ -524,3 +524,13 @@ model EmailCampaignTemplate {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
+
+/** Endereço técnico do navegador para o aviso de matéria nova. Sem nome e sem e-mail. */
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

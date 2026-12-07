@@ -6,7 +6,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
+    value: "camera=(), microphone=(), geolocation=(), payment=(), notifications=(self)",
   },
 ];
 
@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   experimental: {
     middlewareClientMaxBodySize: "30mb",
   },
-  serverExternalPackages: ["sharp", "@prisma/client", "bcryptjs", "nodemailer"],
+  serverExternalPackages: ["sharp", "@prisma/client", "bcryptjs", "nodemailer", "web-push"],
   images: {
     loader: "custom",
     loaderFile: "./src/lib/image-loader.ts",

@@ -38,6 +38,12 @@ export default function PrivacyPage() {
           dias.
         </p>
         <p>
+          Aviso de matéria nova: se você tocar em Ativar, o navegador cria um endereço técnico
+          para receber o aviso quando uma matéria entra no ar. Não pedimos nome nem e-mail.
+          Desativar nas configurações do navegador encerra o envio. Quando o navegador recusa o
+          aviso, esse endereço sai do portal.
+        </p>
+        <p>
           Medição: o Analytics só carrega se você aceitar o aviso. A recusa é o padrão. Não vendemos
           lista nem dados de leitores.
         </p>
