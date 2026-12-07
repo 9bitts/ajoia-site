@@ -39,6 +39,7 @@ model User {
   createdAt           DateTime @default(now())
   updatedAt           DateTime @updatedAt
   articles            Article[]
+  intakes             ArticleIntake[]
 }
 
 model Article {
@@ -106,6 +107,38 @@ model ArticleGalleryImage {
   position  Int
 
   @@index([articleId, position])
+}
+
+model ArticleIntake {
+  id           String   @id @default(cuid())
+  name         String
+  siteUrl      String
+  origin       String
+  authorId     String
+  author       User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  enabled      Boolean  @default(false)
+  remoteUserId String   @default("")
+  lastRunAt    DateTime?
+  lastError    String   @default("")
+  lastImported Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  items        ArticleIntakeItem[]
+
+  @@unique([origin, authorId])
+  @@index([enabled])
+}
+
+model ArticleIntakeItem {
+  id        String        @id @default(cuid())
+  intakeId  String
+  intake    ArticleIntake @relation(fields: [intakeId], references: [id], onDelete: Cascade)
+  remoteId  String
+  remoteUrl String
+  articleId String        @default("")
+  createdAt DateTime      @default(now())
+
+  @@unique([intakeId, remoteId])
 }
 
 model MediaAsset {

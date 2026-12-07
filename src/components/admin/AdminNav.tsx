@@ -23,6 +23,7 @@ export async function AdminNav() {
         { href: "/admin", label: "Mesa", match: "exact" },
         { href: "/admin/materias", label: "Matérias", match: "prefix" },
         { href: "/admin/pendencias", label: "Pendências", match: "prefix" },
+        { href: "/admin/coletas", label: "Coletas", match: "prefix" },
         { href: "/admin/artigos/novo", label: "Nova matéria", match: "exact" },
       ],
     });
