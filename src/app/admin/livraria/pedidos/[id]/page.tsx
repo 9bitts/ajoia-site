@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/db";
 import { requireStorePage } from "@/lib/store-access";
 import { formatCents, formatLabel, orderStatusLabel } from "@/lib/store-format";
+import { authorSettlement } from "@/lib/store-split";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,11 @@ export default async function PedidoAdminPage({ params }: Props) {
     include: { lines: true, shipments: true },
   });
   if (!order) notFound();
+  const settlement = authorSettlement({
+    goodsCents: order.subtotalCents,
+    authorKeepCents: order.authorShareCents,
+    freightCents: order.freightCents,
+  });
   const current = await auth();
   const isAdmin = current?.user?.role === "ADMIN" || session.user.role === "ADMIN";
 
@@ -42,14 +48,16 @@ export default async function PedidoAdminPage({ params }: Props) {
           </p>
         </section>
         <section>
-          <h2 className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Rateio da obra</h2>
+          <h2 className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Repasse</h2>
           <ul className="mt-2 space-y-1 text-sm text-mist-muted">
-            <li>Associados, 60%: {formatCents(order.authorShareCents)}</li>
-            <li>Ajoia, 20%: {formatCents(order.ajoiaShareCents)}</li>
+            <li className="text-white">Entrou na conta do associado: {formatCents(settlement.receivedCents)}</li>
+            <li>Pedir que enviem à Ajoia: {formatCents(settlement.dueCents)}</li>
+            <li>Permanecem com eles, 60% da obra: {formatCents(settlement.keepCents)}</li>
+            <li>Desse envio, Ajoia 20%: {formatCents(order.ajoiaShareCents)}</li>
             <li>TI, 15%: {formatCents(order.tiShareCents)}</li>
             <li>Marketing, 5%: {formatCents(order.mktShareCents)}</li>
-            <li>Frete, retido para os Correios: {formatCents(order.freightCents)}</li>
-            <li className="text-white">Total pago: {formatCents(order.totalCents)}</li>
+            <li>Frete dos Correios: {formatCents(order.freightCents)}</li>
+            <li>Total pago pelo comprador: {formatCents(order.totalCents)}</li>
           </ul>
           <Link href={`/livraria/pedido/${order.code}/recibo`} className="mt-4 inline-flex text-sm text-white">
             Abrir recibo
@@ -63,7 +71,7 @@ export default async function PedidoAdminPage({ params }: Props) {
             <span>
               {line.quantity}× {line.name}
               <span className="block text-xs text-mist-dim">
-                {formatLabel[line.format]} · {line.authorName} · 60% {formatCents(line.authorShareCents)}
+                {formatLabel[line.format]} · {line.authorName} · recebe {formatCents(line.unitCents * line.quantity)} · fica com {formatCents(line.authorShareCents)}
               </span>
             </span>
             <span>{formatCents(line.unitCents * line.quantity)}</span>

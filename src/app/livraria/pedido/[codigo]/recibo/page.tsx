@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { siteConfig } from "@/data/site";
 import { prisma } from "@/lib/db";
 import { formatCents } from "@/lib/store-format";
+import { authorSettlement } from "@/lib/store-split";
 
 export const dynamic = "force-dynamic";
 
@@ -21,14 +22,19 @@ export default async function ReciboPage({ params }: Props) {
     include: { lines: true },
   });
   if (!order) notFound();
-  const ajoiaBase = order.ajoiaShareCents + order.tiShareCents + order.mktShareCents + order.freightCents;
+  const settlement = authorSettlement({
+    goodsCents: order.subtotalCents,
+    authorKeepCents: order.authorShareCents,
+    freightCents: order.freightCents,
+  });
 
   return (
     <div className="mx-auto max-w-content px-4 py-10 sm:px-5 md:py-14">
       <p className="kicker">Livraria</p>
       <h1 className="mt-2 font-display text-4xl text-[var(--text)]">Recibo {order.code}</h1>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-mist-muted">
-        O comprador pagou na conta Mercado Pago da {siteConfig.name}. Este demonstrativo não substitui a nota fiscal. A Ajoia emite a nota de 40% da obra mais o frete. O associado emite o recibo da venda.
+        O associado recebe 100% da obra e do frete e emite o recibo desse total. Em seguida envia à {siteConfig.name}{" "}
+        40% da obra mais o frete. A Ajoia emite a nota só desse repasse. Este demonstrativo não substitui a nota fiscal.
       </p>
 
       <section className="mt-10 max-w-xl border border-[var(--line)] p-6">
@@ -59,8 +65,16 @@ export default async function ReciboPage({ params }: Props) {
         <h2 className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Repasse</h2>
         <ul className="mt-4 space-y-2 text-sm">
           <li className="flex justify-between gap-4">
-            <span>Associados (60% da obra)</span>
-            <span>{formatCents(order.authorShareCents)}</span>
+            <span>Associados recebem (100% da obra e do frete)</span>
+            <span>{formatCents(settlement.receivedCents)}</span>
+          </li>
+          <li className="flex justify-between gap-4">
+            <span>Enviam à Ajoia (40% da obra + frete)</span>
+            <span>{formatCents(settlement.dueCents)}</span>
+          </li>
+          <li className="flex justify-between gap-4">
+            <span>Permanecem com os associados (60% da obra)</span>
+            <span>{formatCents(settlement.keepCents)}</span>
           </li>
           <li className="flex justify-between gap-4">
             <span>Ajoia (20%)</span>
@@ -73,10 +87,6 @@ export default async function ReciboPage({ params }: Props) {
           <li className="flex justify-between gap-4">
             <span>Marketing (5%)</span>
             <span>{formatCents(order.mktShareCents)}</span>
-          </li>
-          <li className="flex justify-between gap-4">
-            <span>Base da nota da Ajoia (40% da obra + frete)</span>
-            <span>{formatCents(ajoiaBase)}</span>
           </li>
         </ul>
       </section>

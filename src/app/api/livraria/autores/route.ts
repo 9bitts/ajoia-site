@@ -31,7 +31,6 @@ function authorInput(body: Record<string, unknown>) {
       email,
       phone: text(body.phone, 30),
       originZip,
-      mercadoPagoCollectorId: text(body.mercadoPagoCollectorId, 40),
       notes: text(body.notes, 500),
       active: body.active !== false,
     },
@@ -42,7 +41,22 @@ export async function GET() {
   const { error } = await requireStoreStaff();
   if (error) return error;
   await ensureBookstore();
-  const authors = await prisma.storeAuthor.findMany({ orderBy: { name: "asc" } });
+  const authors = await prisma.storeAuthor.findMany({
+    orderBy: { name: "asc" },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      state: true,
+      email: true,
+      phone: true,
+      originZip: true,
+      mercadoPagoCollectorId: true,
+      active: true,
+      notes: true,
+      mpTokenExpiresAt: true,
+    },
+  });
   return NextResponse.json({ authors });
 }
 
@@ -59,7 +73,10 @@ export async function POST(req: Request) {
     const found = await prisma.storeAuthor.findUnique({ where: { slug: candidate }, select: { id: true } });
     return Boolean(found);
   });
-  const author = await prisma.storeAuthor.create({ data: { ...parsed.data, slug } });
+  const author = await prisma.storeAuthor.create({
+    data: { ...parsed.data, slug },
+    select: { id: true, name: true, slug: true },
+  });
   await recordAudit({
     action: "store.author.create",
     actorId: session.user.id,

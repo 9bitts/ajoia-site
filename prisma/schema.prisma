@@ -268,6 +268,11 @@ model StoreAuthor {
   phone                  String         @default("")
   originZip              String         @default("")
   mercadoPagoCollectorId String         @default("")
+  mpAccessToken          String         @default("")
+  mpRefreshToken         String         @default("")
+  mpTokenExpiresAt       DateTime?
+  mpOauthState           String         @default("")
+  mpOauthStateAt         DateTime?
   active                 Boolean        @default(true)
   notes                  String         @default("")
   createdAt              DateTime       @default(now())
@@ -391,6 +396,8 @@ model StoreOrder {
   mktShareCents    Int             @default(0)
   paymentRef      String?
   mpPreferenceId  String?
+  mpCheckoutUrl   String           @default("")
+  checkoutGroup   String           @default("")
   mpPaymentId     String?
   paidAt          DateTime?
   createdAt       DateTime         @default(now())
@@ -400,6 +407,8 @@ model StoreOrder {
 
   @@index([status, createdAt])
   @@index([mpPaymentId])
+  @@index([mpPreferenceId])
+  @@index([checkoutGroup])
 }
 
 model StoreOrderLine {

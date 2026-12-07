@@ -13,6 +13,7 @@ export type AuthorRow = {
   phone: string;
   originZip: string;
   mercadoPagoCollectorId: string;
+  mercadoPagoConnected: boolean;
   notes: string;
   active: boolean;
 };
@@ -33,7 +34,6 @@ function AuthorForm({ author }: { author?: AuthorRow }) {
       email: String(data.get("email") || ""),
       phone: String(data.get("phone") || ""),
       originZip: String(data.get("originZip") || ""),
-      mercadoPagoCollectorId: String(data.get("mercadoPagoCollectorId") || ""),
       notes: String(data.get("notes") || ""),
       active: data.get("active") === "on",
     };
@@ -74,10 +74,18 @@ function AuthorForm({ author }: { author?: AuthorRow }) {
         CEP de postagem
         <input name="originZip" defaultValue={author?.originZip || ""} className={field} />
       </label>
-      <label className="text-sm text-mist-muted">
-        ID Mercado Pago (quando houver conta própria)
-        <input name="mercadoPagoCollectorId" defaultValue={author?.mercadoPagoCollectorId || ""} className={field} />
-      </label>
+      {author && (
+        <div className="text-sm text-mist-muted md:col-span-2">
+          {author.mercadoPagoConnected ? (
+            <p>Mercado Pago ligado{author.mercadoPagoCollectorId ? ` · conta ${author.mercadoPagoCollectorId}` : ""}. A venda do livro entra nessa conta.</p>
+          ) : (
+            <p>Mercado Pago ainda não ligado. Sem isso, o livro deste associado não abre pagamento.</p>
+          )}
+          <a href={`/api/livraria/mercadopago/conectar?author=${author.id}`} className="mt-2 inline-flex text-white">
+            {author.mercadoPagoConnected ? "Trocar a conta Mercado Pago" : "Ligar Mercado Pago"}
+          </a>
+        </div>
+      )}
       <label className="text-sm text-mist-muted md:col-span-2">
         Notas
         <input name="notes" defaultValue={author?.notes || ""} className={field} />

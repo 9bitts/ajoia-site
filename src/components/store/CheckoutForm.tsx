@@ -74,21 +74,26 @@ export function CheckoutForm() {
         lines,
       }),
     });
-    const json = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+    const json = (await res.json().catch(() => null)) as {
+      url?: string;
+      code?: string;
+      error?: string;
+      payments?: Array<{ url: string }>;
+    } | null;
     setLoading(false);
-    if (!res.ok || !json?.url) {
+    if (!res.ok || !json?.url || !json.code) {
       setError(json?.error || "Não foi possível abrir o pagamento.");
       return;
     }
     writeCart([]);
-    window.location.href = json.url;
+    window.location.href = (json.payments?.length || 0) > 1 ? `/livraria/pedido/${json.code}` : json.url;
   }
 
   return (
     <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
       <form className="space-y-4" onSubmit={onSubmit}>
         <p className="text-sm leading-relaxed text-mist-muted">
-          O pagamento abre no Mercado Pago da Ajoia Brasil. Obra impressa segue com o associado, pelos Correios.
+          Cada associado recebe o pagamento na própria conta Mercado Pago. Se a sacola tiver mais de um, o pagamento abre em etapas. A obra impressa segue com quem a vendeu, pelos Correios.
         </p>
         <label className="block text-sm text-mist-muted">
           Nome

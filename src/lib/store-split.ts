@@ -8,6 +8,18 @@ export function splitWorkCents(amountCents: number) {
   return { author, ajoia, ti, mkt };
 }
 
+/** O associado recebe a obra e o frete. Devolve 40% da obra mais o frete e fica com 60% da obra. */
+export function authorSettlement(input: { goodsCents: number; authorKeepCents: number; freightCents: number }) {
+  const goods = Math.max(0, Math.round(input.goodsCents));
+  const keep = Math.max(0, Math.round(input.authorKeepCents));
+  const freight = Math.max(0, Math.round(input.freightCents));
+  return {
+    receivedCents: goods + freight,
+    dueCents: goods - keep + freight,
+    keepCents: keep,
+  };
+}
+
 export function addSplits(
   parts: Array<{ author: number; ajoia: number; ti: number; mkt: number }>,
 ) {

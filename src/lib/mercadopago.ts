@@ -16,6 +16,16 @@ type PreferenceItem = {
   unitPriceCents: number;
 };
 
+export function mercadoPagoApp() {
+  const clientId = process.env.MERCADO_PAGO_CLIENT_ID?.trim() || "";
+  const clientSecret = process.env.MERCADO_PAGO_CLIENT_SECRET?.trim() || "";
+  return { clientId, clientSecret, ready: Boolean(clientId && clientSecret) };
+}
+
+export function mercadoPagoRedirectUri() {
+  return absoluteUrl("/api/livraria/mercadopago/retorno");
+}
+
 export async function createCheckoutPreference(input: {
   orderCode: string;
   payerName: string;
@@ -23,9 +33,10 @@ export async function createCheckoutPreference(input: {
   items: PreferenceItem[];
   freightCents: number;
   freightLabel: string;
+  accessToken?: string;
 }) {
-  const token = mercadoPagoToken();
-  if (!token) return { error: "Falta MERCADO_PAGO_ACCESS_TOKEN." as const };
+  const token = input.accessToken?.trim() || mercadoPagoToken();
+  if (!token) return { error: "Falta a conta Mercado Pago que recebe esta venda." as const };
 
   const money = (cents: number) => (cents / 100).toFixed(2);
   const items = input.items.map((item) => ({
@@ -92,8 +103,8 @@ export type MercadoPagoOrder = {
   total_paid_amount?: string;
 };
 
-export async function fetchMercadoPagoOrder(id: string) {
-  const token = mercadoPagoToken();
+export async function fetchMercadoPagoOrder(id: string, accessToken?: string) {
+  const token = accessToken?.trim() || mercadoPagoToken();
   if (!token) return null;
   const res = await fetch(`https://api.mercadopago.com/v1/orders/${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${token}` },

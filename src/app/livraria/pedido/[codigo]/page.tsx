@@ -28,6 +28,17 @@ export default async function PedidoPage({ params, searchParams }: Props) {
     where: { code: codigo },
     include: { lines: true, shipments: true },
   });
+  const pendingPayments = order?.checkoutGroup
+    ? await prisma.storeOrder.findMany({
+        where: {
+          checkoutGroup: order.checkoutGroup,
+          status: "AGUARDANDO_PAGAMENTO",
+          mpCheckoutUrl: { not: "" },
+        },
+        select: { code: true, mpCheckoutUrl: true, lines: { select: { authorName: true } } },
+        orderBy: { createdAt: "asc" },
+      })
+    : [];
   const notice = returnCopy[retorno];
 
   return (
@@ -69,6 +80,16 @@ export default async function PedidoPage({ params, searchParams }: Props) {
                 </li>
               ))}
             </ul>
+          )}
+          {pendingPayments.length > 0 && (
+            <div className="mt-6 space-y-2 text-sm">
+              <p>Cada associado recebe na própria conta. Falta pagar:</p>
+              {pendingPayments.map((payment) => (
+                <a key={payment.code} href={payment.mpCheckoutUrl} className="block text-[var(--text)] underline">
+                  Pagar {payment.lines[0]?.authorName || "a obra"} ({payment.code})
+                </a>
+              ))}
+            </div>
           )}
           <Link href={`/livraria/pedido/${order.code}/recibo`} className="mt-6 inline-flex text-sm text-[var(--text)]">
             Recibo

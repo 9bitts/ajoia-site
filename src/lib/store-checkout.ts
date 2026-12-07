@@ -213,6 +213,44 @@ function orderCode() {
   return `LB${randomBytes(4).toString("hex").toUpperCase()}`;
 }
 
+export type PricedCart = {
+  lines: PricedLine[];
+  shipments: PricedShipment[];
+  subtotalCents: number;
+  freightCents: number;
+  totalCents: number;
+  shares: { author: number; ajoia: number; ti: number; mkt: number };
+  freightSource: "correios" | "tabela";
+  service: FreightServiceName;
+};
+
+export function cartsByAuthor(cart: PricedCart) {
+  const groups = new Map<string, PricedLine[]>();
+  for (const line of cart.lines) {
+    const key = line.authorId || "";
+    const list = groups.get(key) || [];
+    list.push(line);
+    groups.set(key, list);
+  }
+  return [...groups.values()].map((lines) => {
+    const authorId = lines[0].authorId || "";
+    const shipments = cart.shipments.filter((shipment) => (shipment.authorId || "") === authorId);
+    const shares = addSplits(lines.map((line) => line.split));
+    const subtotalCents = lines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0);
+    const freightCents = shipments.reduce((sum, shipment) => sum + shipment.freightCents, 0);
+    return {
+      lines,
+      shipments,
+      subtotalCents,
+      freightCents,
+      totalCents: subtotalCents + freightCents,
+      shares,
+      freightSource: cart.freightSource,
+      service: cart.service,
+    } satisfies PricedCart;
+  });
+}
+
 export async function createPendingOrder(input: {
   buyerName: string;
   buyerEmail: string;
@@ -221,9 +259,9 @@ export async function createPendingOrder(input: {
   addressCity: string;
   addressState: string;
   addressZip: string;
-  cart: Awaited<ReturnType<typeof priceCart>>;
+  checkoutGroup?: string;
+  cart: PricedCart;
 }) {
-  if ("error" in input.cart) return { error: input.cart.error };
   const cart = input.cart;
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
@@ -245,6 +283,7 @@ export async function createPendingOrder(input: {
           ajoiaShareCents: cart.shares.ajoia,
           tiShareCents: cart.shares.ti,
           mktShareCents: cart.shares.mkt,
+          checkoutGroup: input.checkoutGroup || "",
           lines: {
             create: cart.lines.map((line) => ({
               itemId: line.item.id,

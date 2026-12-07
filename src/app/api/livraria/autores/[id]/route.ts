@@ -41,13 +41,13 @@ export async function PATCH(req: Request, { params }: Params) {
 
   const author = await prisma.storeAuthor.update({
     where: { id },
+    select: { id: true, name: true },
     data: {
       name,
       state,
       email,
       phone: text(body.phone, 30),
       originZip,
-      mercadoPagoCollectorId: text(body.mercadoPagoCollectorId, 40),
       notes: text(body.notes, 500),
       active: body.active !== false,
     },

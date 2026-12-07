@@ -1,7 +1,9 @@
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { clientIp, isRateLimited } from "@/lib/rate-limit";
-import { createCheckoutPreference, mercadoPagoReady } from "@/lib/mercadopago";
-import { createPendingOrder, priceCart, type RequestedLine } from "@/lib/store-checkout";
+import { createCheckoutPreference, mercadoPagoToken } from "@/lib/mercadopago";
+import { sellerAccessToken } from "@/lib/mercadopago-oauth";
+import { cartsByAuthor, createPendingOrder, priceCart, type PricedCart, type RequestedLine } from "@/lib/store-checkout";
 import { prisma } from "@/lib/db";
 
 function text(value: unknown, max: number) {
@@ -16,16 +18,6 @@ export async function POST(req: Request) {
   if (await isRateLimited(`store-checkout:${ip}`, 12, 10 * 60 * 1000)) {
     return NextResponse.json({ error: "Muitas tentativas. Espere um pouco e tente de novo." }, { status: 429 });
   }
-  if (!mercadoPagoReady()) {
-    return NextResponse.json(
-      {
-        error:
-          "A cobrança ainda espera a credencial de produção da conta Mercado Pago da Ajoia Brasil. Assim que o colaborador tiver o token, o pagamento abre.",
-      },
-      { status: 503 },
-    );
-  }
-
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "Dados inválidos." }, { status: 400 });
 
@@ -59,7 +51,29 @@ export async function POST(req: Request) {
   const cart = await priceCart({ lines, destinationZip: zip, destinationState: state, service });
   if ("error" in cart) return NextResponse.json({ error: cart.error }, { status: 400 });
 
-  const created = await createPendingOrder({
+  const slices = cartsByAuthor(cart as PricedCart);
+  const charges: Array<{ slice: PricedCart; token: string }> = [];
+  for (const slice of slices) {
+    const authorId = slice.lines[0]?.authorId;
+    if (authorId) {
+      const seller = await sellerAccessToken(authorId);
+      if ("error" in seller) return NextResponse.json({ error: seller.error }, { status: 409 });
+      charges.push({ slice, token: seller.token });
+      continue;
+    }
+    const house = mercadoPagoToken();
+    if (!house) {
+      return NextResponse.json(
+        { error: "Há obra sem associado e a conta da Ajoia ainda não está ligada." },
+        { status: 503 },
+      );
+    }
+    charges.push({ slice, token: house });
+  }
+
+  const checkoutGroup = randomBytes(8).toString("hex");
+  const opened: Array<{ id: string; code: string; url: string; authorName: string }> = [];
+  const buyer = {
     buyerName: name,
     buyerEmail: email,
     buyerPhone: phone,
@@ -67,32 +81,52 @@ export async function POST(req: Request) {
     addressCity: city,
     addressState: state,
     addressZip: zip,
-    cart,
-  });
-  if ("error" in created) return NextResponse.json({ error: created.error }, { status: 400 });
+    checkoutGroup,
+  };
 
-  const preference = await createCheckoutPreference({
-    orderCode: created.order.code,
-    payerName: name,
-    payerEmail: email,
-    freightCents: cart.freightCents,
-    freightLabel: cart.freightCents ? `Frete ${service}` : "Frete",
-    items: cart.lines.map((item) => ({
-      id: item.item.id,
-      title: `${item.item.name} (${item.format === "DIGITAL" ? "digital" : "impresso"})`,
-      quantity: item.quantity,
-      unitPriceCents: item.unitCents,
-    })),
-  });
-  if ("error" in preference) {
-    await prisma.storeOrder.delete({ where: { id: created.order.id } });
-    return NextResponse.json({ error: preference.error }, { status: 502 });
+  for (const charge of charges) {
+    const created = await createPendingOrder({ ...buyer, cart: charge.slice });
+    if ("error" in created) {
+      await prisma.storeOrder.deleteMany({ where: { id: { in: opened.map((item) => item.id) } } });
+      return NextResponse.json({ error: created.error }, { status: 400 });
+    }
+    const preference = await createCheckoutPreference({
+      orderCode: created.order.code,
+      payerName: name,
+      payerEmail: email,
+      freightCents: charge.slice.freightCents,
+      freightLabel: charge.slice.freightCents ? `Frete ${service}` : "Frete",
+      accessToken: charge.token,
+      items: charge.slice.lines.map((item) => ({
+        id: item.item.id,
+        title: `${item.item.name} (${item.format === "DIGITAL" ? "digital" : "impresso"})`,
+        quantity: item.quantity,
+        unitPriceCents: item.unitCents,
+      })),
+    });
+    if ("error" in preference) {
+      await prisma.storeOrder.deleteMany({
+        where: { id: { in: [created.order.id, ...opened.map((item) => item.id)] } },
+      });
+      return NextResponse.json({ error: preference.error }, { status: 502 });
+    }
+    await prisma.storeOrder.update({
+      where: { id: created.order.id },
+      data: { mpPreferenceId: preference.id, paymentRef: preference.id, mpCheckoutUrl: preference.url },
+    });
+    opened.push({
+      id: created.order.id,
+      code: created.order.code,
+      url: preference.url,
+      authorName: charge.slice.lines[0]?.authorName || "Ajoia Brasil",
+    });
   }
 
-  await prisma.storeOrder.update({
-    where: { id: created.order.id },
-    data: { mpPreferenceId: preference.id, paymentRef: preference.id },
+  const first = opened[0];
+  if (!first) return NextResponse.json({ error: "A sacola está vazia." }, { status: 400 });
+  return NextResponse.json({
+    url: first.url,
+    code: first.code,
+    payments: opened.map((item) => ({ code: item.code, url: item.url, authorName: item.authorName })),
   });
-
-  return NextResponse.json({ url: preference.url, code: created.order.code });
 }

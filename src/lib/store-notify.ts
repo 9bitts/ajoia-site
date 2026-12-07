@@ -3,6 +3,7 @@ import { sendPortalMail } from "@/lib/mail";
 import { prisma } from "@/lib/db";
 import { absoluteUrl } from "@/lib/site-url";
 import { formatCents } from "@/lib/store-format";
+import { authorSettlement } from "@/lib/store-split";
 
 export async function notifyPaidOrder(orderId: string) {
   const order = await prisma.storeOrder.findUnique({
@@ -49,17 +50,28 @@ export async function notifyPaidOrder(orderId: string) {
     if (author?.email) authors.set(author.email, { email: author.email, name: author.name });
   }
 
+  const settlements: string[] = [];
   for (const author of authors.values()) {
     const ownLines = order.lines.filter((line) => line.authorName === author.name);
-    const share = ownLines.reduce((sum, line) => sum + line.authorShareCents, 0);
+    const goods = ownLines.reduce((sum, line) => sum + line.unitCents * line.quantity, 0);
+    const keep = ownLines.reduce((sum, line) => sum + line.authorShareCents, 0);
+    const freight = order.shipments
+      .filter((shipment) => shipment.authorName === author.name)
+      .reduce((sum, shipment) => sum + shipment.freightCents, 0);
+    const settlement = authorSettlement({ goodsCents: goods, authorKeepCents: keep, freightCents: freight });
+    settlements.push(
+      `${author.name}: recebe ${formatCents(settlement.receivedCents)} e envia ${formatCents(settlement.dueCents)} à Ajoia.`,
+    );
     await sendPortalMail({
       to: author.email,
       subject: `Venda paga ${order.code} — envio da livraria`,
       text: [
         `Olá, ${author.name}.`,
         "",
-        `O pedido ${order.code} foi pago. O valor entrou na conta Mercado Pago da Ajoia Brasil.`,
-        `A sua parte, 60% da obra, é ${formatCents(share)}. A Ajoia retém 40% da obra e o frete, para os Correios.`,
+        `O pedido ${order.code} foi pago. ${formatCents(settlement.receivedCents)} entraram na sua conta Mercado Pago (suas obras e o frete).`,
+        `Envie à Ajoia ${formatCents(settlement.dueCents)}: 40% da obra mais o frete dos Correios.`,
+        `Permanece com você ${formatCents(settlement.keepCents)}, que são 60% da obra.`,
+        "Emita o recibo de 100% (obra e frete). A Ajoia emite a nota só do valor que você enviar.",
         "",
         ownLines
           .map((line) => `${line.quantity}× ${line.name} (${line.format === "DIGITAL" ? "digital" : "impresso"})`)
@@ -71,7 +83,7 @@ export async function notifyPaidOrder(orderId: string) {
         order.buyerPhone ? `Telefone: ${order.buyerPhone}` : "",
         order.buyerEmail,
         "",
-        "O impresso sai pelo associado. Quando postar, o gestor registra o código dos Correios no painel.",
+        "O impresso sai por você. Quando postar, o gestor registra o código dos Correios no painel.",
         receipt,
       ]
         .filter(Boolean)
@@ -79,8 +91,14 @@ export async function notifyPaidOrder(orderId: string) {
     });
   }
 
+  const due = order.ajoiaShareCents + order.tiShareCents + order.mktShareCents + order.freightCents;
   await sendPortalMail({
     subject: `[Livraria] pedido pago ${order.code}`,
-    text: `${order.buyerName} <${order.buyerEmail}> pagou ${formatCents(order.totalCents)}. Repasse aos autores: ${formatCents(order.authorShareCents)}. ${receipt}`,
+    text: [
+      `${order.buyerName} <${order.buyerEmail}> pagou ${formatCents(order.totalCents)}.`,
+      `O valor caiu na conta Mercado Pago de cada associado. Peça a devolução de ${formatCents(due)} (40% da obra mais o frete).`,
+      ...settlements,
+      receipt,
+    ].join("\n"),
   });
 }

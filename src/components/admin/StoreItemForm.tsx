@@ -219,8 +219,8 @@ export function StoreItemForm({
         </select>
       </label>
       <p className="text-xs text-mist-dim">
-        A cobrança entra na conta Mercado Pago da Ajoia. O associado fica com 60% da obra. A Ajoia retém 40% (20%
-        associação, 15% TI, 5% marketing) e o frete.
+        A cobrança do livro cai na conta Mercado Pago ligada a este associado. Ele recebe 100% da obra e do
+        frete e depois envia à Ajoia, manualmente, 40% da obra (20% associação, 15% TI, 5% marketing) mais o frete.
       </p>
 
       <label className="block text-sm text-mist-muted">

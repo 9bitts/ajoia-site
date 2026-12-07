@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { fetchMercadoPagoOrder, mercadoPagoSignatureValid, mercadoPagoToken } from "@/lib/mercadopago";
+import { sellerAccessToken } from "@/lib/mercadopago-oauth";
 import { restoreCancelledOrder, settlePaidOrder } from "@/lib/store-orders";
 import { notifyPaidOrder } from "@/lib/store-notify";
 
@@ -12,7 +13,7 @@ function paymentIdFrom(req: Request, body: { data?: { id?: string | number }; id
 }
 
 async function handle(req: Request) {
-  if (!mercadoPagoToken() || !process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim()) {
+  if (!process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim()) {
     return NextResponse.json({ error: "Pagamento ainda não integrado." }, { status: 503 });
   }
 
@@ -24,7 +25,17 @@ async function handle(req: Request) {
     return NextResponse.json({ error: "Assinatura inválida." }, { status: 401 });
   }
 
-  const payment = await fetchMercadoPagoOrder(id);
+  const stored = await prisma.storeOrder.findFirst({
+    where: { mpPreferenceId: id },
+    select: { lines: { select: { authorId: true }, take: 1 } },
+  });
+  let token = mercadoPagoToken();
+  const authorId = stored?.lines[0]?.authorId;
+  if (authorId) {
+    const seller = await sellerAccessToken(authorId);
+    if ("token" in seller) token = seller.token;
+  }
+  const payment = await fetchMercadoPagoOrder(id, token);
   if (!payment?.external_reference) return NextResponse.json({ ok: true });
 
   const order = await prisma.storeOrder.findUnique({ where: { code: payment.external_reference } });
