@@ -3,19 +3,32 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { formatCents } from "@/lib/store-format";
-import { readCart, writeCart, type CartLine } from "@/lib/store-cart";
+import { formatCents, formatLabel } from "@/lib/store-format";
+import { readCart, writeCart, type CartFormat, type CartLine } from "@/lib/store-cart";
 
 type RemoteItem = {
   slug: string;
   name: string;
   priceCents: number;
+  salePriceCents: number;
+  digitalSaleCents: number | null;
+  promoActive: boolean;
+  format: "IMPRESSO" | "DIGITAL" | "AMBOS";
   stock: number;
+  digitalStock: number;
   coverUrl: string | null;
   coverAlt: string;
   authors: string;
   kind: string;
 };
+
+function unitPrice(item: RemoteItem, format: CartFormat) {
+  return format === "DIGITAL" ? item.digitalSaleCents || item.salePriceCents : item.salePriceCents;
+}
+
+function available(item: RemoteItem, format: CartFormat) {
+  return format === "DIGITAL" ? item.digitalStock : item.stock;
+}
 
 export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boolean }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -51,11 +64,13 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
   const rows = lines.flatMap((line) => {
     const item = items.find((candidate) => candidate.slug === line.slug);
     if (!item) return [];
-    const quantity = Math.min(line.quantity, Math.max(item.stock, 0));
-    return [{ line, item, quantity }];
+    const cap = available(item, line.format);
+    const quantity = Math.min(line.quantity, Math.max(cap, 0));
+    if (quantity < 1) return [];
+    return [{ line, item, quantity, cap }];
   });
 
-  const total = rows.reduce((sum, row) => sum + row.item.priceCents * row.quantity, 0);
+  const total = rows.reduce((sum, row) => sum + unitPrice(row.item, row.line.format) * row.quantity, 0);
 
   if (!ready) return <p className="mt-8 text-sm text-mist-muted">Abrindo a sacola…</p>;
 
@@ -75,8 +90,8 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
     <div className="mt-8">
       {error && <p className="mb-4 text-sm text-red-700">{error}</p>}
       <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)]">
-        {rows.map(({ line, item, quantity }) => (
-          <li key={item.slug} className="flex gap-4 py-4">
+        {rows.map(({ line, item, quantity, cap }) => (
+          <li key={`${item.slug}-${line.format}`} className="flex gap-4 py-4">
             <div className="relative h-24 w-16 shrink-0 bg-[var(--bg-soft)]">
               {item.coverUrl && (
                 <Image src={item.coverUrl} alt={item.coverAlt || item.name} fill sizes="64px" className="object-cover" />
@@ -86,13 +101,13 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
               <Link href={`/livraria/p/${item.slug}`} className="font-display text-xl text-[var(--text)]">
                 {item.name}
               </Link>
-              {item.kind === "LIVRO" && item.authors && (
-                <p className="text-sm text-mist-muted">{item.authors}</p>
-              )}
-              <p className="mt-1 text-sm">{formatCents(item.priceCents)}</p>
-              {item.stock < 1 && <p className="mt-1 text-xs text-mist-muted">Esgotado</p>}
-              {item.stock > 0 && quantity < line.quantity && (
-                <p className="mt-1 text-xs text-mist-muted">A quantidade foi limitada ao estoque ({item.stock}).</p>
+              <p className="text-sm text-mist-muted">
+                {item.authors ? `${item.authors} · ` : ""}
+                {formatLabel[line.format]}
+              </p>
+              <p className="mt-1 text-sm">{formatCents(unitPrice(item, line.format))}</p>
+              {quantity < line.quantity && (
+                <p className="mt-1 text-xs text-mist-muted">A quantidade foi limitada ao estoque ({cap}).</p>
               )}
               <div className="mt-3 flex items-center gap-3 text-sm">
                 <button
@@ -101,9 +116,11 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
                   onClick={() =>
                     update(
                       quantity <= 1
-                        ? lines.filter((entry) => entry.slug !== item.slug)
+                        ? lines.filter((entry) => !(entry.slug === item.slug && entry.format === line.format))
                         : lines.map((entry) =>
-                            entry.slug === item.slug ? { ...entry, quantity: quantity - 1 } : entry,
+                            entry.slug === item.slug && entry.format === line.format
+                              ? { ...entry, quantity: quantity - 1 }
+                              : entry,
                           ),
                     )
                   }
@@ -114,9 +131,15 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
                 <button
                   type="button"
                   className="h-11 w-11 border border-[var(--line)]"
-                  disabled={quantity >= item.stock}
+                  disabled={quantity >= cap}
                   onClick={() =>
-                    update(lines.map((entry) => (entry.slug === item.slug ? { ...entry, quantity: quantity + 1 } : entry)))
+                    update(
+                      lines.map((entry) =>
+                        entry.slug === item.slug && entry.format === line.format
+                          ? { ...entry, quantity: quantity + 1 }
+                          : entry,
+                      ),
+                    )
                   }
                 >
                   +
@@ -124,7 +147,7 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
                 <button
                   type="button"
                   className="text-xs uppercase tracking-[0.14em] text-mist-dim"
-                  onClick={() => update(lines.filter((entry) => entry.slug !== item.slug))}
+                  onClick={() => update(lines.filter((entry) => !(entry.slug === item.slug && entry.format === line.format)))}
                 >
                   Remover
                 </button>
@@ -138,26 +161,14 @@ export function CartView({ showCheckoutLink = true }: { showCheckoutLink?: boole
       )}
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Total</p>
+          <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Obras</p>
           <p className="mt-1 font-display text-3xl text-[var(--text)]">{formatCents(total)}</p>
-          <p className="mt-2 max-w-md text-xs text-mist-muted">Sem frete. O frete entra no checkout junto com o pagamento.</p>
+          <p className="mt-2 max-w-md text-xs text-mist-muted">O frete dos Correios entra no endereço de entrega.</p>
         </div>
-        {showCheckoutLink && (
-          <div className="max-w-sm">
-            <button
-              type="button"
-              disabled
-              className="btn-primary cursor-not-allowed text-xs uppercase tracking-[0.14em] opacity-50"
-            >
-              Ir para o pagamento
-            </button>
-            <p className="mt-3 text-sm text-mist-muted">
-              O pagamento entra em seguida. Enquanto isso, a sacola fica só neste navegador.
-            </p>
-            <Link href="/livraria/checkout" className="mt-3 inline-flex text-sm text-[var(--text)] underline-offset-4 hover:underline">
-              Revisar dados de entrega
-            </Link>
-          </div>
+        {showCheckoutLink && rows.length > 0 && (
+          <Link href="/livraria/checkout" className="btn-primary text-xs uppercase tracking-[0.14em]">
+            Ir para a entrega
+          </Link>
         )}
       </div>
     </div>

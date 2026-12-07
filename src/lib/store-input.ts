@@ -1,12 +1,16 @@
 import { imageUrlError } from "@/lib/image-url";
 
-export const storeKinds = ["LIVRO", "OUTRO"] as const;
+export const storeKinds = ["LIVRO", "REVISTA", "DOCUMENTARIO", "OUTRO"] as const;
 export const storeStatuses = ["DRAFT", "PUBLISHED"] as const;
 export const bookBindings = ["BROCHURA", "DURA", "POCKET"] as const;
+export const storeFormats = ["IMPRESSO", "DIGITAL", "AMBOS"] as const;
 
 export type StoreKind = (typeof storeKinds)[number];
 export type StoreStatus = (typeof storeStatuses)[number];
 export type BookBindingValue = (typeof bookBindings)[number];
+export type StoreFormatValue = (typeof storeFormats)[number];
+
+export type ComboPartInput = { itemId: string; quantity: number };
 
 export type StoreItemInput = {
   kind: StoreKind;
@@ -33,6 +37,18 @@ export type StoreItemInput = {
   language: string;
   binding: BookBindingValue | null;
   categoryId: string | null;
+  authorId: string | null;
+  format: StoreFormatValue;
+  digitalPriceCents: number | null;
+  digitalFileUrl: string | null;
+  backCoverUrl: string | null;
+  backCoverAlt: string;
+  libraryRecord: string;
+  promoPriceCents: number | null;
+  promoUntil: Date | null;
+  runtimeMinutes: number | null;
+  isCombo: boolean;
+  comboParts: ComboPartInput[];
 };
 
 function text(value: unknown, max: number) {
@@ -129,6 +145,57 @@ export function parseStoreItem(
   if (bindingRaw && !isOneOf(bindingRaw, bookBindings)) return { error: "Tipo de capa inválido." };
 
   const categoryId = text(body.categoryId, 40) || null;
+  const format = text(body.format, 20) || "IMPRESSO";
+  if (!isOneOf(format, storeFormats)) return { error: "Escolha impresso, digital ou os dois." };
+
+  const digitalPriceCents =
+    body.digitalPrice === "" || body.digitalPrice == null ? null : parsePriceCents(body.digitalPrice);
+  if (digitalPriceCents === undefined) return { error: "Preço digital inválido." };
+  if ((format === "DIGITAL" || format === "AMBOS") && (!digitalPriceCents || digitalPriceCents <= 0)) {
+    return { error: "Informe o preço do arquivo digital." };
+  }
+
+  const promoPriceCents = body.promoPrice === "" || body.promoPrice == null ? null : parsePriceCents(body.promoPrice);
+  if (promoPriceCents === undefined) return { error: "Preço promocional inválido." };
+  const compared = format === "DIGITAL" ? digitalPriceCents || 0 : priceCents;
+  if (promoPriceCents !== null && promoPriceCents >= compared) {
+    return { error: "A promoção precisa ser menor que o preço." };
+  }
+
+  let promoUntil: Date | null = null;
+  const promoDate = text(body.promoUntil, 20);
+  if (promoDate) {
+    promoUntil = new Date(`${promoDate}T23:59:59-03:00`);
+    if (Number.isNaN(promoUntil.getTime())) return { error: "Data da promoção inválida." };
+  }
+
+  const runtime = whole(body.runtimeMinutes, 1, 1000);
+  if (runtime === undefined) return { error: "Duração inválida." };
+
+  const backCoverUrl = text(body.backCoverUrl, 300) || null;
+  const backProblem = imageUrlError(backCoverUrl);
+  if (backProblem) return { error: backProblem };
+
+  const digitalFileUrl = text(body.digitalFileUrl, 300) || null;
+  if (digitalFileUrl && !digitalFileUrl.startsWith("https://") && !/^[\w.-]+$/.test(digitalFileUrl)) {
+    return { error: "Arquivo digital inválido." };
+  }
+
+  const comboParts: ComboPartInput[] = [];
+  if (Array.isArray(body.comboParts)) {
+    for (const part of body.comboParts) {
+      if (!part || typeof part !== "object") continue;
+      const itemId = text((part as { itemId?: unknown }).itemId, 40);
+      const quantity = whole((part as { quantity?: unknown }).quantity, 1, 20);
+      if (!itemId || quantity == null) return { error: "Combo inválido." };
+      if (!comboParts.some((entry) => entry.itemId === itemId)) comboParts.push({ itemId, quantity });
+    }
+  }
+  if (comboParts.length === 1) return { error: "O combo precisa de pelo menos duas obras." };
+
+  const authorId = text(body.authorId, 40) || null;
+  const libraryRecord = text(body.libraryRecord, 80);
+  const physical = format !== "DIGITAL";
 
   const data: StoreItemInput = {
     kind,
@@ -136,7 +203,7 @@ export function parseStoreItem(
     slug: text(body.slug, 80),
     synopsis: text(body.synopsis, 300),
     description: text(body.description, 8000),
-    priceCents,
+    priceCents: format === "DIGITAL" ? digitalPriceCents || priceCents : priceCents,
     stock,
     coverUrl,
     coverAlt: text(body.coverAlt, 180),
@@ -147,7 +214,7 @@ export function parseStoreItem(
     heightCm: height ?? 0,
     depthCm: depth ?? 0,
     isbn13: null,
-    authors: "",
+    authors: text(body.authors, 240),
     publisher: "",
     edition: "",
     year: null,
@@ -155,21 +222,51 @@ export function parseStoreItem(
     language: "",
     binding: null,
     categoryId,
+    authorId,
+    format,
+    digitalPriceCents: format === "IMPRESSO" ? null : digitalPriceCents,
+    digitalFileUrl: format === "IMPRESSO" ? null : digitalFileUrl,
+    backCoverUrl,
+    backCoverAlt: text(body.backCoverAlt, 180),
+    libraryRecord,
+    promoPriceCents,
+    promoUntil,
+    runtimeMinutes: runtime,
+    isCombo: comboParts.length >= 2,
+    comboParts,
   };
 
-  if (kind === "LIVRO") {
-    const isbn = text(body.isbn13, 20);
-    const isbnProblem = isbn13Error(isbn);
-    if (isbnProblem) return { error: isbnProblem };
-    data.isbn13 = isbnDigits(isbn);
-    data.authors = text(body.authors, 240);
+  if (kind === "LIVRO" || kind === "REVISTA") {
     data.publisher = text(body.publisher, 160);
     data.edition = text(body.edition, 40);
     data.year = year;
     data.pages = pages;
     data.language = text(body.language, 40) || "Português";
     data.binding = bindingRaw ? (bindingRaw as BookBindingValue) : null;
+  }
+  if (kind === "LIVRO") {
+    const isbn = text(body.isbn13, 20);
+    const isbnProblem = isbn13Error(isbn);
+    if (isbnProblem) return { error: isbnProblem };
+    data.isbn13 = isbnDigits(isbn);
     if (!data.authors) return { error: "Informe o autor do livro." };
+  }
+  if (kind === "DOCUMENTARIO") data.runtimeMinutes = runtime;
+
+  if (status === "PUBLISHED") {
+    if (!authorId) return { error: "Escolha o associado que recebe a venda." };
+    if (!data.synopsis) return { error: "A sinopse é necessária para publicar." };
+    if (!coverUrl) return { error: "A capa é necessária para publicar." };
+    if ((kind === "LIVRO" || kind === "REVISTA") && physical && !libraryRecord) {
+      return { error: "Informe o registro na Biblioteca Nacional antes de publicar." };
+    }
+    if (physical && !data.isCombo && (weight ?? 0) <= 0) {
+      return { error: "Informe o peso para calcular o frete." };
+    }
+    if (data.isCombo && comboParts.length < 2) return { error: "O combo precisa de pelo menos duas obras." };
+    if ((format === "DIGITAL" || format === "AMBOS") && !digitalFileUrl) {
+      return { error: "Envie o arquivo digital antes de publicar." };
+    }
   }
 
   return { data };

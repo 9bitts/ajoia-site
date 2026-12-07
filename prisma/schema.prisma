@@ -213,7 +213,31 @@ model AuditLog {
 
 enum StoreItemKind {
   LIVRO
+  REVISTA
+  DOCUMENTARIO
   OUTRO
+}
+
+enum StoreFormat {
+  IMPRESSO
+  DIGITAL
+  AMBOS
+}
+
+enum StoreLineFormat {
+  IMPRESSO
+  DIGITAL
+}
+
+enum FreightService {
+  PAC
+  SEDEX
+}
+
+enum ShipmentStatus {
+  PREPARANDO
+  ENVIADO
+  ENTREGUE
 }
 
 enum StoreItemStatus {
@@ -233,6 +257,42 @@ enum StoreOrderStatus {
   ENVIADO
   ENTREGUE
   CANCELADO
+}
+
+model StoreAuthor {
+  id                     String         @id @default(cuid())
+  slug                   String         @unique
+  name                   String
+  state                  String         @default("")
+  email                  String         @default("")
+  phone                  String         @default("")
+  originZip              String         @default("")
+  mercadoPagoCollectorId String         @default("")
+  active                 Boolean        @default(true)
+  notes                  String         @default("")
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+  items                  StoreItem[]
+  shipments              StoreShipment[]
+
+  @@index([active, name])
+}
+
+model StoreSettings {
+  id                     String @id @default("livraria")
+  originZip              String @default("")
+  originState            String @default("MG")
+  freightDiscountPercent Int    @default(0)
+}
+
+model StoreFreightBand {
+  id               String         @id @default(cuid())
+  service          FreightService
+  maxGrams         Int
+  sameStateCents   Int
+  otherStateCents  Int
+
+  @@unique([service, maxGrams])
 }
 
 model StoreCategory {
@@ -270,17 +330,44 @@ model StoreItem {
   year        Int?
   pages       Int?
   language    String          @default("")
-  binding     BookBinding?
-  categoryId  String?
-  category    StoreCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
-  orderLines  StoreOrderLine[]
+  binding           BookBinding?
+  categoryId        String?
+  category          StoreCategory?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  authorId          String?
+  author            StoreAuthor?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  format            StoreFormat      @default(IMPRESSO)
+  digitalPriceCents Int?
+  digitalFileUrl    String?
+  backCoverUrl      String?
+  backCoverAlt      String           @default("")
+  libraryRecord     String           @default("")
+  promoPriceCents   Int?
+  promoUntil        DateTime?
+  runtimeMinutes    Int?
+  isCombo           Boolean          @default(false)
+  comboParts        StoreComboPart[] @relation("combo")
+  usedInCombos      StoreComboPart[] @relation("part")
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  orderLines        StoreOrderLine[]
 
   @@index([status, featured])
   @@index([status, createdAt])
   @@index([categoryId])
   @@index([kind])
+  @@index([authorId])
+}
+
+model StoreComboPart {
+  id       String    @id @default(cuid())
+  comboId  String
+  combo    StoreItem @relation("combo", fields: [comboId], references: [id], onDelete: Cascade)
+  itemId   String
+  item     StoreItem @relation("part", fields: [itemId], references: [id], onDelete: Restrict)
+  quantity Int       @default(1)
+
+  @@unique([comboId, itemId])
+  @@index([itemId])
 }
 
 model StoreOrder {
@@ -294,15 +381,25 @@ model StoreOrder {
   addressCity   String           @default("")
   addressState  String           @default("")
   addressZip    String           @default("")
-  subtotalCents Int
-  freightCents  Int              @default(0)
-  totalCents    Int
-  paymentRef    String?
-  createdAt     DateTime         @default(now())
-  updatedAt     DateTime         @updatedAt
-  lines         StoreOrderLine[]
+  subtotalCents   Int
+  freightCents    Int              @default(0)
+  freightService  FreightService?
+  totalCents      Int
+  authorShareCents Int             @default(0)
+  ajoiaShareCents  Int             @default(0)
+  tiShareCents     Int             @default(0)
+  mktShareCents    Int             @default(0)
+  paymentRef      String?
+  mpPreferenceId  String?
+  mpPaymentId     String?
+  paidAt          DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  lines           StoreOrderLine[]
+  shipments       StoreShipment[]
 
   @@index([status, createdAt])
+  @@index([mpPaymentId])
 }
 
 model StoreOrderLine {
@@ -311,11 +408,40 @@ model StoreOrderLine {
   order     StoreOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
   itemId    String?
   item      StoreItem?  @relation(fields: [itemId], references: [id], onDelete: SetNull)
-  name      String
-  unitCents Int
-  quantity  Int
+  name             String
+  unitCents        Int
+  quantity         Int
+  format           StoreLineFormat @default(IMPRESSO)
+  authorId         String?
+  authorName       String          @default("")
+  authorShareCents Int             @default(0)
+  ajoiaShareCents  Int             @default(0)
+  tiShareCents     Int             @default(0)
+  mktShareCents    Int             @default(0)
+  downloadToken    String?         @unique
 
   @@index([orderId])
+}
+
+model StoreShipment {
+  id           String         @id @default(cuid())
+  orderId      String
+  order        StoreOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  authorId     String?
+  author       StoreAuthor?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  authorName   String
+  authorEmail  String         @default("")
+  freightCents Int            @default(0)
+  service      FreightService @default(PAC)
+  status       ShipmentStatus @default(PREPARANDO)
+  trackingCode String         @default("")
+  shippedAt    DateTime?
+  deliveredAt  DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([orderId])
+  @@index([authorId])
 }
 
 model EmailCampaign {

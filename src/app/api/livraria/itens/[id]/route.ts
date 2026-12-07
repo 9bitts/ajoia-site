@@ -6,7 +6,7 @@ import { clientIp } from "@/lib/rate-limit";
 import { rejectCrossOrigin } from "@/lib/same-origin";
 import { requireStoreStaff } from "@/lib/store-access";
 import { parseStoreItem } from "@/lib/store-input";
-import { itemInclude, uniqueItemSlug } from "@/lib/store";
+import { itemInclude, itemWriteData, replaceComboParts, uniqueItemSlug } from "@/lib/store";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -53,37 +53,20 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 
   const slug = await uniqueItemSlug(data.slug || existing.slug, existing.id);
+  if (data.authorId) {
+    const author = await prisma.storeAuthor.findUnique({ where: { id: data.authorId }, select: { id: true, name: true } });
+    if (!author) return NextResponse.json({ error: "Associado inválido." }, { status: 400 });
+    if (!data.authors) data.authors = author.name;
+  }
 
   try {
     const item = await prisma.storeItem.update({
       where: { id },
-      data: {
-        kind: data.kind,
-        slug,
-        name: data.name,
-        synopsis: data.synopsis,
-        description: data.description,
-        priceCents: data.priceCents,
-        coverUrl: data.coverUrl,
-        coverAlt: data.coverAlt || data.name,
-        status: data.status,
-        featured: data.featured,
-        weightGrams: data.weightGrams,
-        widthCm: data.widthCm,
-        heightCm: data.heightCm,
-        depthCm: data.depthCm,
-        isbn13: data.isbn13,
-        authors: data.authors,
-        publisher: data.publisher,
-        edition: data.edition,
-        year: data.year,
-        pages: data.pages,
-        language: data.language,
-        binding: data.binding,
-        categoryId: data.categoryId,
-      },
+      data: itemWriteData(data, slug),
       include: itemInclude,
     });
+    const comboError = await replaceComboParts(item.id, data.isCombo ? data.comboParts : []);
+    if (comboError) return NextResponse.json({ error: comboError }, { status: 400 });
 
     await recordAudit({
       action: "store.item.update",
@@ -114,7 +97,15 @@ export async function DELETE(req: Request, { params }: Params) {
   const existing = await prisma.storeItem.findUnique({ where: { id }, select: { id: true, name: true } });
   if (!existing) return NextResponse.json({ error: "Item não encontrado." }, { status: 404 });
 
-  await prisma.storeItem.delete({ where: { id } });
+  try {
+    await prisma.storeItem.delete({ where: { id } });
+  } catch (error) {
+    const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
+    if (code === "P2003") {
+      return NextResponse.json({ error: "Esta obra faz parte de um combo. Tire ela do combo antes de apagar." }, { status: 409 });
+    }
+    throw error;
+  }
   await recordAudit({
     action: "store.item.delete",
     actorId: session.user.id,

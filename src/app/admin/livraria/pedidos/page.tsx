@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { StoreAdminNav } from "@/components/admin/StoreAdminNav";
 import { prisma } from "@/lib/db";
 import { requireStorePage } from "@/lib/store-access";
@@ -26,9 +27,7 @@ export default async function PedidosPage() {
       <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Livraria</p>
       <h1 className="mt-2 font-display text-4xl text-white">Pedidos</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mist-muted">
-        A lista está pronta. O pedido nasce quando o pagamento for ligado, no checkout, com status
-        aguardando pagamento. O estoque só sai quando o Mercado Pago confirmar. Cancelar um pedido
-        pago devolve o estoque.
+        A lista nasce no checkout. O estoque só sai quando o Mercado Pago confirma, ou quando um administrador registra um pagamento já visto na conta da Ajoia.
       </p>
       <StoreAdminNav />
 
@@ -53,7 +52,9 @@ export default async function PedidosPage() {
           <tbody>
             {orders.map((order) => (
               <tr key={order.id} className="border-t border-white/10">
-                <td className="px-4 py-3 text-white">{order.code}</td>
+                <td className="px-4 py-3 text-white">
+                  <Link href={`/admin/livraria/pedidos/${order.id}`}>{order.code}</Link>
+                </td>
                 <td className="px-4 py-3 text-mist-muted">
                   {order.buyerName}
                   <span className="block text-xs">{order.buyerEmail}</span>

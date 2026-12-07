@@ -13,8 +13,27 @@ export function centsToInput(cents: number) {
 
 export const kindLabel: Record<StoreItemKind, string> = {
   LIVRO: "Livro",
+  REVISTA: "Revista",
+  DOCUMENTARIO: "Documentário",
   OUTRO: "Outro item",
 };
+
+export const formatLabel = {
+  IMPRESSO: "Impresso",
+  DIGITAL: "Digital",
+  AMBOS: "Impresso e digital",
+} as const;
+
+export const freightLabel = {
+  PAC: "PAC",
+  SEDEX: "SEDEX",
+} as const;
+
+export const shipmentStatusLabel = {
+  PREPARANDO: "Preparando",
+  ENVIADO: "Enviado",
+  ENTREGUE: "Entregue",
+} as const;
 
 export const statusLabel: Record<StoreItemStatus, string> = {
   DRAFT: "Rascunho",

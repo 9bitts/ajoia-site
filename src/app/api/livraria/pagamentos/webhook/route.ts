@@ -1,30 +1,62 @@
 import { NextResponse } from "next/server";
-import { settlePaidOrder } from "@/lib/store-orders";
+import { prisma } from "@/lib/db";
+import { fetchMercadoPagoPayment, mercadoPagoSignatureValid, mercadoPagoToken } from "@/lib/mercadopago";
+import { restoreCancelledOrder, settlePaidOrder } from "@/lib/store-orders";
+import { notifyPaidOrder } from "@/lib/store-notify";
 
-/**
- * Fase 2 — Mercado Pago Checkout Pro.
- * Esta é a única rota que pode confirmar pagamento. Ela chama settlePaidOrder
- * somente depois da assinatura do Mercado Pago. A página de retorno do comprador
- * não altera pedido nem estoque.
- *
- * Enquanto MERCADO_PAGO_WEBHOOK_SECRET não existir, a cobrança não está ligada.
- */
-export async function POST(req: Request) {
-  const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET;
-  if (!secret) {
+function paymentIdFrom(req: Request, body: { data?: { id?: string | number }; id?: string | number } | null) {
+  const url = new URL(req.url);
+  const fromQuery = url.searchParams.get("data.id") || url.searchParams.get("id") || "";
+  const fromBody = body?.data?.id ?? body?.id ?? "";
+  return String(fromQuery || fromBody).trim();
+}
+
+async function handle(req: Request) {
+  if (!mercadoPagoToken() || !process.env.MERCADO_PAGO_WEBHOOK_SECRET?.trim()) {
     return NextResponse.json({ error: "Pagamento ainda não integrado." }, { status: 503 });
   }
 
-  const signature = req.headers.get("x-signature");
-  if (!signature) {
-    return NextResponse.json({ error: "Assinatura ausente." }, { status: 401 });
+  const body = req.method === "POST" ? ((await req.json().catch(() => null)) as { data?: { id?: string | number }; id?: string | number; type?: string; topic?: string } | null) : null;
+  const id = paymentIdFrom(req, body).toLowerCase();
+  if (!id || !/^\d+$/.test(id)) return NextResponse.json({ ok: true });
+
+  if (!mercadoPagoSignatureValid(req, id)) {
+    return NextResponse.json({ error: "Assinatura inválida." }, { status: 401 });
   }
 
-  // A conferência criptográfica da assinatura entra com as credenciais do Mercado Pago.
-  // Até lá, settlePaidOrder permanece de propósito sem ser chamado.
-  void settlePaidOrder;
-  return NextResponse.json(
-    { error: "Conferência do Mercado Pago ainda não está ligada. Nenhum pedido foi alterado." },
-    { status: 501 },
-  );
+  const payment = await fetchMercadoPagoPayment(id);
+  if (!payment?.external_reference) return NextResponse.json({ ok: true });
+
+  const order = await prisma.storeOrder.findUnique({ where: { code: payment.external_reference } });
+  if (!order) return NextResponse.json({ ok: true });
+
+  const paidCents = Math.round(Number(payment.transaction_amount || 0) * 100);
+  if (payment.status === "approved") {
+    if (Math.abs(paidCents - order.totalCents) > 1) {
+      return NextResponse.json({ error: "Valor divergente." }, { status: 409 });
+    }
+    try {
+      const settled = await settlePaidOrder(order.id, String(payment.id));
+      if (settled?.justPaid) await notifyPaidOrder(order.id);
+    } catch (error) {
+      if (error instanceof Error && error.message === "estoque") {
+        return NextResponse.json({ error: "Estoque insuficiente." }, { status: 409 });
+      }
+      throw error;
+    }
+  }
+
+  if (payment.status === "refunded" || payment.status === "charged_back") {
+    await restoreCancelledOrder(order.id);
+  }
+
+  return NextResponse.json({ ok: true });
+}
+
+export async function POST(req: Request) {
+  return handle(req);
+}
+
+export async function GET(req: Request) {
+  return handle(req);
 }

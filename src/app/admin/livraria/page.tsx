@@ -19,7 +19,7 @@ export default async function LivrariaAdminPage() {
       <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Livraria</p>
       <h1 className="mt-2 font-display text-4xl text-white">Itens</h1>
       <p className="mt-3 max-w-2xl text-sm text-mist-muted">
-        Cadastre livros e outros itens. O que está publicado aparece na vitrine. O estoque só muda por ajuste manual.
+        Cadastre as obras dos associados. Revista, documentário, arquivo digital, combo e promoção entram no mesmo cadastro. O que está publicado aparece na vitrine.
       </p>
       <StoreAdminNav />
 

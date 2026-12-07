@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 const links = [
   { href: "/admin/livraria", label: "Itens", kind: "home" },
   { href: "/admin/livraria/itens/novo", label: "Novo item", kind: "exact" },
+  { href: "/admin/livraria/autores", label: "Associados", kind: "prefix" },
+  { href: "/admin/livraria/frete", label: "Frete", kind: "prefix" },
   { href: "/admin/livraria/categorias", label: "Categorias", kind: "prefix" },
   { href: "/admin/livraria/pedidos", label: "Pedidos", kind: "prefix" },
 ] as const;

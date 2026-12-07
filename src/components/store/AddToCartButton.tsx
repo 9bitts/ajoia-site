@@ -2,9 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { addToCart, cartCount, readCart } from "@/lib/store-cart";
+import { addToCart, cartCount, readCart, type CartFormat } from "@/lib/store-cart";
 
-export function AddToCartButton({ slug, stock }: { slug: string; stock: number }) {
+export function AddToCartButton({
+  slug,
+  stock,
+  format = "IMPRESSO",
+  label = "Adicionar à sacola",
+}: {
+  slug: string;
+  stock: number;
+  format?: CartFormat;
+  label?: string;
+}) {
   const [added, setAdded] = useState(false);
 
   if (stock < 1) {
@@ -21,11 +31,11 @@ export function AddToCartButton({ slug, stock }: { slug: string; stock: number }
         type="button"
         className="btn-primary text-xs uppercase tracking-[0.14em]"
         onClick={() => {
-          addToCart(slug);
+          addToCart(slug, format);
           setAdded(true);
         }}
       >
-        Adicionar à sacola
+        {label}
       </button>
       {added && (
         <Link href="/livraria/sacola" className="text-sm text-mist-muted hover:text-[var(--text)]">

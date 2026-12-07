@@ -22,7 +22,7 @@ export default async function LivrariaPage() {
           <p className="kicker">Livraria</p>
           <h1 className="mt-2 font-display text-4xl text-[var(--text)] md:text-5xl">Livraria</h1>
           <p className="mt-4 text-base leading-relaxed text-mist-muted">
-            Livros e outros itens à venda pela Ajoia Brasil. O catálogo é separado das editorias do jornal.
+            Obras autorais dos associados da Ajoia Brasil, em papel e em arquivo digital.
           </p>
         </div>
         <SacolaLink />

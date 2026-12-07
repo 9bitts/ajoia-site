@@ -6,7 +6,7 @@ import { clientIp } from "@/lib/rate-limit";
 import { rejectCrossOrigin } from "@/lib/same-origin";
 import { requireStoreStaff } from "@/lib/store-access";
 import { parseStoreItem } from "@/lib/store-input";
-import { itemInclude, uniqueItemSlug } from "@/lib/store";
+import { itemInclude, itemWriteData, replaceComboParts, uniqueItemSlug } from "@/lib/store";
 
 function uniqueMessage(error: unknown) {
   if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
@@ -49,36 +49,24 @@ export async function POST(req: Request) {
   }
 
   const slug = await uniqueItemSlug(data.slug || data.name);
+  if (data.authorId) {
+    const author = await prisma.storeAuthor.findUnique({ where: { id: data.authorId }, select: { id: true, name: true } });
+    if (!author) return NextResponse.json({ error: "Associado inválido." }, { status: 400 });
+    if (!data.authors) data.authors = author.name;
+  }
   try {
     const item = await prisma.storeItem.create({
       data: {
-        kind: data.kind,
-        slug,
-        name: data.name,
-        synopsis: data.synopsis,
-        description: data.description,
-        priceCents: data.priceCents,
+        ...itemWriteData(data, slug),
         stock: data.stock ?? 0,
-        coverUrl: data.coverUrl,
-        coverAlt: data.coverAlt || data.name,
-        status: data.status,
-        featured: data.featured,
-        weightGrams: data.weightGrams,
-        widthCm: data.widthCm,
-        heightCm: data.heightCm,
-        depthCm: data.depthCm,
-        isbn13: data.isbn13,
-        authors: data.authors,
-        publisher: data.publisher,
-        edition: data.edition,
-        year: data.year,
-        pages: data.pages,
-        language: data.language,
-        binding: data.binding,
-        categoryId: data.categoryId,
       },
       include: itemInclude,
     });
+    const comboError = await replaceComboParts(item.id, data.isCombo ? data.comboParts : []);
+    if (comboError) {
+      await prisma.storeItem.delete({ where: { id: item.id } });
+      return NextResponse.json({ error: comboError }, { status: 400 });
+    }
 
     await recordAudit({
       action: "store.item.create",

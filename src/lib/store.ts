@@ -1,11 +1,57 @@
 import { prisma } from "@/lib/db";
 import { uniqueSlug } from "@/lib/slug";
+import type { ComboPartInput, StoreItemInput } from "@/lib/store-input";
 
 const categoryPick = { slug: true, name: true } as const;
 
 export const itemInclude = {
   category: { select: categoryPick },
+  author: { select: { id: true, slug: true, name: true, state: true, email: true, originZip: true } },
+  comboParts: {
+    include: {
+      item: { select: { id: true, name: true, slug: true, stock: true, weightGrams: true, status: true, isCombo: true } },
+    },
+  },
 } as const;
+
+export function itemWriteData(data: StoreItemInput, slug: string) {
+  return {
+    kind: data.kind,
+    slug,
+    name: data.name,
+    synopsis: data.synopsis,
+    description: data.description,
+    priceCents: data.priceCents,
+    coverUrl: data.coverUrl,
+    coverAlt: data.coverAlt || data.name,
+    status: data.status,
+    featured: data.featured,
+    weightGrams: data.weightGrams,
+    widthCm: data.widthCm,
+    heightCm: data.heightCm,
+    depthCm: data.depthCm,
+    isbn13: data.isbn13,
+    authors: data.authors,
+    publisher: data.publisher,
+    edition: data.edition,
+    year: data.year,
+    pages: data.pages,
+    language: data.language,
+    binding: data.binding,
+    categoryId: data.categoryId,
+    authorId: data.authorId,
+    format: data.format,
+    digitalPriceCents: data.digitalPriceCents,
+    digitalFileUrl: data.digitalFileUrl,
+    backCoverUrl: data.backCoverUrl,
+    backCoverAlt: data.backCoverAlt,
+    libraryRecord: data.libraryRecord,
+    promoPriceCents: data.promoPriceCents,
+    promoUntil: data.promoUntil,
+    runtimeMinutes: data.runtimeMinutes,
+    isCombo: data.isCombo,
+  };
+}
 
 export async function uniqueItemSlug(base: string, ignoreId?: string) {
   return uniqueSlug(base, async (slug) => {
@@ -110,4 +156,26 @@ export async function listStoreSitemapPaths() {
     ...categories.map((category) => `/livraria/c/${category.slug}`),
     ...items.map((item) => `/livraria/p/${item.slug}`),
   ];
+}
+
+export async function replaceComboParts(comboId: string, parts: ComboPartInput[]) {
+  const ids = parts.map((part) => part.itemId);
+  if (ids.includes(comboId)) return "O combo não pode incluir a própria obra.";
+  if (ids.length) {
+    const found = await prisma.storeItem.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, isCombo: true },
+    });
+    if (found.length !== ids.length) return "Uma obra do combo não existe.";
+    if (found.some((item) => item.isCombo)) return "Um combo não entra dentro de outro.";
+  }
+  await prisma.$transaction([
+    prisma.storeComboPart.deleteMany({ where: { comboId } }),
+    ...parts.map((part) =>
+      prisma.storeComboPart.create({
+        data: { comboId, itemId: part.itemId, quantity: part.quantity },
+      }),
+    ),
+  ]);
+  return null;
 }
