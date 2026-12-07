@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { fetchMercadoPagoPayment, mercadoPagoSignatureValid, mercadoPagoToken } from "@/lib/mercadopago";
+import { fetchMercadoPagoOrder, mercadoPagoSignatureValid, mercadoPagoToken } from "@/lib/mercadopago";
 import { restoreCancelledOrder, settlePaidOrder } from "@/lib/store-orders";
 import { notifyPaidOrder } from "@/lib/store-notify";
 
@@ -17,26 +17,26 @@ async function handle(req: Request) {
   }
 
   const body = req.method === "POST" ? ((await req.json().catch(() => null)) as { data?: { id?: string | number }; id?: string | number; type?: string; topic?: string } | null) : null;
-  const id = paymentIdFrom(req, body).toLowerCase();
-  if (!id || !/^\d+$/.test(id)) return NextResponse.json({ ok: true });
+  const id = paymentIdFrom(req, body);
+  if (!/^[A-Za-z0-9_-]{6,80}$/.test(id)) return NextResponse.json({ ok: true });
 
-  if (!mercadoPagoSignatureValid(req, id)) {
+  if (!mercadoPagoSignatureValid(req, id.toLowerCase())) {
     return NextResponse.json({ error: "Assinatura inválida." }, { status: 401 });
   }
 
-  const payment = await fetchMercadoPagoPayment(id);
+  const payment = await fetchMercadoPagoOrder(id);
   if (!payment?.external_reference) return NextResponse.json({ ok: true });
 
   const order = await prisma.storeOrder.findUnique({ where: { code: payment.external_reference } });
   if (!order) return NextResponse.json({ ok: true });
 
-  const paidCents = Math.round(Number(payment.transaction_amount || 0) * 100);
-  if (payment.status === "approved") {
+  const paidCents = Math.round(Number(String(payment.total_paid_amount || payment.total_amount || "0").replace(",", ".")) * 100);
+  if (payment.status === "processed") {
     if (Math.abs(paidCents - order.totalCents) > 1) {
       return NextResponse.json({ error: "Valor divergente." }, { status: 409 });
     }
     try {
-      const settled = await settlePaidOrder(order.id, String(payment.id));
+      const settled = await settlePaidOrder(order.id, String(payment.id || id));
       if (settled?.justPaid) await notifyPaidOrder(order.id);
     } catch (error) {
       if (error instanceof Error && error.message === "estoque") {
@@ -46,7 +46,7 @@ async function handle(req: Request) {
     }
   }
 
-  if (payment.status === "refunded" || payment.status === "charged_back") {
+  if (payment.status === "refunded" || payment.status === "canceled" || payment.status === "cancelled") {
     await restoreCancelledOrder(order.id);
   }
 

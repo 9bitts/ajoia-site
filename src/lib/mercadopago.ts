@@ -27,64 +27,80 @@ export async function createCheckoutPreference(input: {
   const token = mercadoPagoToken();
   if (!token) return { error: "Falta MERCADO_PAGO_ACCESS_TOKEN." as const };
 
+  const money = (cents: number) => (cents / 100).toFixed(2);
   const items = input.items.map((item) => ({
-    id: item.id,
     title: item.title.slice(0, 256),
     quantity: item.quantity,
-    currency_id: "BRL",
-    unit_price: Number((item.unitPriceCents / 100).toFixed(2)),
+    unit_price: money(item.unitPriceCents),
+    external_code: item.id.slice(0, 40),
   }));
   if (input.freightCents > 0) {
     items.push({
-      id: "frete",
       title: input.freightLabel.slice(0, 256),
       quantity: 1,
-      currency_id: "BRL",
-      unit_price: Number((input.freightCents / 100).toFixed(2)),
+      unit_price: money(input.freightCents),
+      external_code: "frete",
     });
   }
-
+  const totalCents =
+    input.items.reduce((sum, item) => sum + item.unitPriceCents * item.quantity, 0) + input.freightCents;
   const back = (retorno: string) => absoluteUrl(`/livraria/pedido/${input.orderCode}?retorno=${retorno}`);
-  const res = await fetch("https://api.mercadopago.com/checkout/preferences", {
+  const res = await fetch("https://api.mercadopago.com/v1/orders", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
+      "X-Idempotency-Key": input.orderCode,
     },
     body: JSON.stringify({
-      items,
-      payer: { name: input.payerName, email: input.payerEmail },
+      type: "online",
+      processing_mode: "manual",
+      total_amount: money(totalCents),
       external_reference: input.orderCode,
-      notification_url: absoluteUrl("/api/livraria/pagamentos/webhook"),
-      back_urls: { success: back("sucesso"), pending: back("pendente"), failure: back("recusado") },
-      auto_return: "approved",
-      statement_descriptor: "AJOIA LIVRARIA",
+      description: `Livraria Ajoia — ${input.payerName}`.slice(0, 150),
+      payer: { email: input.payerEmail },
+      items,
+      config: {
+        online: {
+          success_url: back("sucesso"),
+          pending_url: back("pendente"),
+          failure_url: back("recusado"),
+          auto_return: "approved",
+        },
+      },
     }),
     cache: "no-store",
   });
-  const json = (await res.json().catch(() => null)) as { id?: string; init_point?: string; message?: string } | null;
-  if (!res.ok || !json?.init_point || !json.id) {
-    return { error: json?.message || "O Mercado Pago não abriu a cobrança." };
+  const json = (await res.json().catch(() => null)) as {
+    id?: string;
+    checkout_url?: string;
+    message?: string;
+    errors?: Array<{ message?: string }>;
+  } | null;
+  if (!res.ok || !json?.checkout_url || !json.id) {
+    return { error: json?.errors?.[0]?.message || json?.message || "O Mercado Pago não abriu a cobrança." };
   }
-  return { id: json.id, url: json.init_point };
+  return { id: json.id, url: json.checkout_url };
 }
 
-export type MercadoPagoPayment = {
-  id: number | string;
+export type MercadoPagoOrder = {
+  id?: string;
   status?: string;
+  status_detail?: string;
   external_reference?: string;
-  transaction_amount?: number;
+  total_amount?: string;
+  total_paid_amount?: string;
 };
 
-export async function fetchMercadoPagoPayment(id: string) {
+export async function fetchMercadoPagoOrder(id: string) {
   const token = mercadoPagoToken();
   if (!token) return null;
-  const res = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(id)}`, {
+  const res = await fetch(`https://api.mercadopago.com/v1/orders/${encodeURIComponent(id)}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
   if (!res.ok) return null;
-  return (await res.json()) as MercadoPagoPayment;
+  return (await res.json()) as MercadoPagoOrder;
 }
 
 export function mercadoPagoSignatureValid(req: Request, dataId: string) {
