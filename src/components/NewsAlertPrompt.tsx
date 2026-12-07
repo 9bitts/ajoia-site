@@ -256,7 +256,7 @@ export function NewsAlertPrompt() {
               snooze(INSTALL_SNOOZE_KEY);
               setOpen(false);
             }}
-            className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#111113] px-5 text-sm font-semibold text-white"
+            className="on-dark inline-flex min-h-10 items-center justify-center rounded-lg bg-[#111113] px-5 text-sm font-semibold text-white"
           >
             Entendi
           </button>
@@ -266,7 +266,7 @@ export function NewsAlertPrompt() {
               type="button"
               disabled={busy}
               onClick={() => void install()}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#111113] px-5 text-sm font-semibold text-white disabled:opacity-60"
+              className="on-dark inline-flex min-h-10 items-center justify-center rounded-lg bg-[#111113] px-5 text-sm font-semibold text-white disabled:opacity-60"
             >
               {busy ? "Instalando…" : "Instalar"}
             </button>
@@ -292,7 +292,7 @@ export function NewsAlertPrompt() {
               type="button"
               disabled={busy}
               onClick={() => void activate()}
-              className="inline-flex min-h-10 items-center justify-center rounded-lg bg-[#111113] px-5 text-sm font-semibold text-white disabled:opacity-60"
+              className="on-dark inline-flex min-h-10 items-center justify-center rounded-lg bg-[#111113] px-5 text-sm font-semibold text-white disabled:opacity-60"
             >
               {busy ? "Ativando…" : "Ativar"}
             </button>
