@@ -49,7 +49,8 @@ export function IntakeDesk({
     setBusy("nova");
     setError("");
     setNotice("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     try {
       await send("/api/admin/coletas", "POST", {
         name: String(form.get("name") || ""),
@@ -57,7 +58,7 @@ export function IntakeDesk({
         authorId: String(form.get("authorId") || ""),
         enabled: form.get("enabled") === "on",
       });
-      event.currentTarget.reset();
+      formElement.reset();
       setNotice("Coleta adicionada.");
       router.refresh();
     } catch (err) {
