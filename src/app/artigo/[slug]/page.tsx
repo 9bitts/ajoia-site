@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdSlot, AdStack } from "@/components/AdSlot";
 import { ArticleAnalytics } from "@/components/ArticleAnalytics";
+import { ArticleShare } from "@/components/ArticleShare";
 import { JsonLd } from "@/components/JsonLd";
 import { sidebarAds } from "@/data/ads";
 import { sectionHref } from "@/data/site";
@@ -19,8 +20,9 @@ import {
   getLatestArticles,
   getMoreArticles,
 } from "@/lib/articles";
-import { formatDateTimeLong, saoPauloDay } from "@/lib/format";
+import { formatDateTimeLong, readingTimeLabel, saoPauloDay } from "@/lib/format";
 import { findRedirectTarget } from "@/lib/redirects";
+import { absoluteUrl } from "@/lib/site-url";
 import { articleJsonLd, articleMetadata } from "@/lib/seo";
 import { sectionMeta } from "@/lib/sections";
 
@@ -55,6 +57,8 @@ export default async function ArticlePage({ params }: Props) {
   const image = article.image;
   const publishedDay = saoPauloDay(article.publishedAt);
   const updatedDay = saoPauloDay(article.updatedAt);
+  const shareUrl = absoluteUrl(`/artigo/${article.slug}`);
+  const readingTime = readingTimeLabel(article.html || article.body.join(" "));
 
   return (
     <article>
@@ -83,27 +87,35 @@ export default async function ArticlePage({ params }: Props) {
                 {article.subtitle}
               </p>
             )}
-            <p className="mt-6 border-t border-[var(--line)] pt-4 text-sm text-mist-dim">
-              Por{" "}
-              <Link
-                href={`/colunistas/${article.authorSlug}`}
-                className="font-semibold text-[var(--text)] hover:text-gold"
-              >
-                {article.authorName}
-              </Link>
-              <span aria-hidden="true"> · </span>
-              <time dateTime={article.publishedAt}>
-                {formatDateTimeLong(article.publishedAt)}
-              </time>
-              {updatedDay !== publishedDay && (
-                <>
-                  <span aria-hidden="true"> · </span>
-                  <time dateTime={article.updatedAt}>
-                    Atualizado em {formatDateTimeLong(article.updatedAt)}
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-[var(--line)] py-4">
+              <div className="min-w-0 text-sm text-mist-dim">
+                <p>
+                  Por{" "}
+                  <Link
+                    href={`/colunistas/${article.authorSlug}`}
+                    className="font-semibold text-[var(--text)] hover:text-gold"
+                  >
+                    {article.authorName}
+                  </Link>
+                </p>
+                <p className="mt-1">
+                  <time dateTime={article.publishedAt}>
+                    {formatDateTimeLong(article.publishedAt)}
                   </time>
-                </>
-              )}
-            </p>
+                  <span aria-hidden="true"> · </span>
+                  {readingTime}
+                  {updatedDay !== publishedDay && (
+                    <>
+                      <span aria-hidden="true"> · </span>
+                      <time dateTime={article.updatedAt}>
+                        Atualizado em {formatDateTimeLong(article.updatedAt)}
+                      </time>
+                    </>
+                  )}
+                </p>
+              </div>
+              <ArticleShare title={article.title} url={shareUrl} />
+            </div>
           </header>
 
           <div className="relative mt-8 aspect-[3/2] overflow-hidden rounded-2xl bg-[var(--bg-soft)] sm:aspect-[16/8]">
@@ -135,13 +147,14 @@ export default async function ArticlePage({ params }: Props) {
             )}
             <ArticleGallery items={gallery} />
             {author && <AuthorNote author={author} />}
-            <div className="mt-10 border-t border-[var(--line)] pt-6 text-sm text-mist-dim">
-              <p>
-                Aviso: artigos e opiniões publicados são de inteira
-                responsabilidade e autoria dos colunistas.
-              </p>
-            </div>
           </div>
+
+          <ArticleShare title={article.title} url={shareUrl} variant="banner" />
+
+          <p className="mt-8 border-t border-[var(--line)] pt-6 font-serif text-[1.0625rem] leading-relaxed text-mist-muted">
+            Aviso: artigos e opiniões publicados são de inteira responsabilidade e
+            autoria dos colunistas.
+          </p>
         </div>
 
         <aside className="min-w-0 lg:col-span-4">

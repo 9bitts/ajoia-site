@@ -28,6 +28,21 @@ export function saoPauloDay(iso: string) {
   }).format(new Date(iso));
 }
 
+/** Tempo de leitura a partir do HTML da matéria. Cerca de 200 palavras por minuto. */
+export function readingTimeLabel(source: string) {
+  const text = source
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const words = text ? text.split(" ").filter(Boolean).length : 0;
+  const minutes = Math.max(1, Math.round(words / 200) || 1);
+  return minutes === 1 ? "1 minuto de leitura" : `${minutes} minutos de leitura`;
+}
+
 /** Data e hora visíveis da matéria, no fuso de São Paulo. */
 export function formatDateTimeLong(iso: string) {
   const parts = new Intl.DateTimeFormat("pt-BR", {
