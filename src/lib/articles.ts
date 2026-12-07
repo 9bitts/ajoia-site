@@ -314,9 +314,10 @@ export async function getArticlesByAuthor(authorSlug: string) {
 export async function getColumnists() {
   const rows = await prisma.user.findMany({
     where: { role: "COLUMNIST", active: true, approved: true },
-    orderBy: [{ featured: "desc" }, { name: "asc" }],
   });
-  return rows.map(mapColumnist);
+  return rows
+    .map(mapColumnist)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }));
 }
 
 export async function getColumnistBySlug(slug: string) {
