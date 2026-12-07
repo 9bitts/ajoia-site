@@ -61,7 +61,7 @@ export default async function HomePage() {
           <div className="md:col-span-4">
             <p className="kicker">Institucional</p>
             <h2 className="mt-2 font-display text-3xl text-[var(--text)]">
-              Por que a {siteConfig.shortName} existe
+              Por que a {siteConfig.shortName} existe?
             </h2>
           </div>
           <div className="md:col-span-8">
