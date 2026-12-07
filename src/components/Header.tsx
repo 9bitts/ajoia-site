@@ -8,7 +8,13 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { SocialFollow } from "@/components/SocialFollow";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { headerAds } from "@/data/ads";
-import { institutionalLinks, navSections, sectionHref, siteConfig } from "@/data/site";
+import {
+  institutionalLinks,
+  mediaKitPublic,
+  navSections,
+  sectionHref,
+  siteConfig,
+} from "@/data/site";
 
 const goldButton =
   "inline-flex h-11 items-center border border-[#c6a35a] bg-[#111113] px-3 text-[11px] font-bold tracking-[0.16em] text-[#e8c56b] sm:px-4";
@@ -150,14 +156,14 @@ export function Header() {
                   compact
                   className="text-[10px] tracking-[0.14em] text-mist-dim"
                 />
-                <MediaKitLink />
+                {mediaKitPublic && <MediaKitLink />}
               </div>
             </div>
           </div>
         </div>
         {headerAds[0] && (
           <div className="mx-auto max-w-content px-4 pb-3 lg:hidden">
-            <AdSlot ad={headerAds[0]} variant="leaderboard" />
+            <AdSlot ad={headerAds[0]} variant="leaderboard" showCta={mediaKitPublic} />
           </div>
         )}
       </div>

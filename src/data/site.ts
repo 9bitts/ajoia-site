@@ -62,15 +62,24 @@ export const footerAjoia = [
 
 export const footerLivraria = [{ href: "/colunistas", label: "Autores" }] as const;
 
-export const footerSupport = [{ href: "/midia-kit", label: "Mídia Kit" }] as const;
+/** Mídia kit fica fora do menu, do topo e do rodapé até a reabertura. */
+export const mediaKitPublic = false;
+
+const footerSupportAll = [{ href: "/midia-kit", label: "Mídia Kit" }] as const;
+
+export const footerSupport = mediaKitPublic ? footerSupportAll : [];
 
 /** Menu móvel e sitemap. Assine fica escondido por enquanto. Correções fica fora deste menu. */
-export const institutionalLinks = [
+const institutionalLinksAll = [
   ...footerInstitucional,
   { href: "/expediente", label: "Expediente" },
   { href: "/contato", label: "Contato" },
   { href: "/midia-kit", label: "Mídia Kit" },
 ] as const;
+
+export const institutionalLinks = mediaKitPublic
+  ? institutionalLinksAll
+  : institutionalLinksAll.filter((link) => link.href !== "/midia-kit");
 
 export const missao =
   "Defender o livre exercício do jornalismo, resgatando suas origens profissionais, a ética e a moralidade do jornalismo brasileiro e valorizar o profissional jornalista. Repudiar restrições, condicionamentos ou controle sobre o exercício da profissão jornalística. Atuar como observatório da liberdade de imprensa e da liberdade de expressão.";

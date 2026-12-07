@@ -90,9 +90,11 @@ export function Footer() {
           <Column title="Livraria, AJOIA Brasil" titleHref="/livraria" links={footerLivraria} />
         </div>
 
-        <div className="lg:col-span-2">
-          <Column title="Apoie o jornalismo independente" links={footerSupport} />
-        </div>
+        {footerSupport.length > 0 && (
+          <div className="lg:col-span-2">
+            <Column title="Apoie o jornalismo independente" links={footerSupport} />
+          </div>
+        )}
       </div>
 
       <NewsletterLine />
