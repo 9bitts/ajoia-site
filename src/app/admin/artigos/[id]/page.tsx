@@ -102,7 +102,9 @@ export default async function EditArticlePage({ params }: Props) {
             imageUrl: source.imageUrl,
             imageAlt: source.imageAlt,
             seoTitle: source.seoTitle,
-            seoDescription: source.seoDescription,
+            seoDescription:
+              source.seoDescription.trim() ||
+              source.dek.replace(/\s+/g, " ").trim().slice(0, 220),
             noindex: article.noindex,
             isOpinion:
               source.isOpinion ?? sectionDefaultsToOpinion(source.section),

@@ -88,6 +88,7 @@ export async function POST(req: Request) {
   const seoError = publishSeoError({
     status: resolved.status,
     dek: data.dek,
+    seoDescription: data.seoDescription,
     imageAlt: data.imageAlt,
     imageUrl: data.imageUrl,
     section: data.section,

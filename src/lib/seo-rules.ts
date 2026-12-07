@@ -34,6 +34,7 @@ export function fitSearchTitle(headline: string) {
 export function publishSeoError(input: {
   status: string;
   dek: string;
+  seoDescription?: string;
   imageAlt: string;
   imageUrl?: string | null;
   section?: string;
@@ -47,8 +48,8 @@ export function publishSeoError(input: {
   if (!input.imageAlt.trim()) {
     return "Descreva a imagem de capa antes de publicar. Esse texto é o alt da foto.";
   }
-  if (!input.dek.trim()) {
-    return "A linha de apoio entra como descrição no Google. Preencha antes de publicar.";
+  if (!(input.seoDescription?.trim() || input.dek.trim())) {
+    return "A descrição no Google precisa estar preenchida antes de publicar.";
   }
   if (input.section && !isSectionSlug(input.section)) {
     return "Escolha uma seção.";

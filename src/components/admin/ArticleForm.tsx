@@ -141,6 +141,7 @@ export function ArticleForm({
     const seoError = publishSeoError({
       status,
       dek: form.dek,
+      seoDescription: form.seoDescription,
       imageAlt: form.imageAlt,
       imageUrl: form.imageUrl,
       section: form.section,
@@ -312,43 +313,6 @@ export function ArticleForm({
             max={SEO_TITLE_MAX}
           />
         </label>
-
-        <div className="block">
-          <label className="block">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-              Subtítulo
-            </span>
-            <textarea
-              value={form.dek}
-              onChange={(e) => setForm({ ...form, dek: e.target.value })}
-              rows={2}
-              className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
-            />
-            <FieldLength
-              value={fitSearchText(
-                form.seoDescription.trim() || form.dek.trim(),
-                SEO_DESCRIPTION_MAX
-              )}
-              min={SEO_DESCRIPTION_MIN}
-              max={SEO_DESCRIPTION_MAX}
-            />
-          </label>
-          <label className="mt-3 flex items-start gap-3 text-sm text-white">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={form.showDek}
-              onChange={(e) => setForm({ ...form, showDek: e.target.checked })}
-            />
-            <span>
-              Exibir subtítulo na notícia.
-              <span className="mt-1 block text-xs text-mist-dim">
-                Sem esta opção, o subtítulo fica fora da página. O texto
-                continua valendo como descrição no Google.
-              </span>
-            </span>
-          </label>
-        </div>
 
         <SectionPicker
           value={form.section}
@@ -526,15 +490,28 @@ export function ArticleForm({
           </label>
           <label className="block">
             <span className="text-xs text-mist-muted">
-              Descrição no Google (opcional)
+              Descrição no Google
             </span>
+            <p className="mt-1 text-xs text-mist-dim">
+              Obrigatória para publicar. É a frase debaixo do título no
+              resultado do Google, no RSS e nas redes. Não entra como subtítulo
+              na página.
+            </p>
             <textarea
               value={form.seoDescription}
               onChange={(e) =>
                 setForm({ ...form, seoDescription: e.target.value })
               }
-              rows={2}
+              rows={3}
               className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+            />
+            <FieldLength
+              value={fitSearchText(
+                form.seoDescription.trim() || form.dek.trim(),
+                SEO_DESCRIPTION_MAX
+              )}
+              min={SEO_DESCRIPTION_MIN}
+              max={SEO_DESCRIPTION_MAX}
             />
           </label>
           <label className="flex items-start gap-2 text-sm text-mist-muted">
@@ -577,7 +554,7 @@ export function ArticleForm({
               fitSearchText(
                 form.seoDescription.trim() || form.dek.trim(),
                 SEO_DESCRIPTION_MAX
-              ) || "O subtítulo aparece aqui como descrição."
+              ) || "A descrição aparece aqui."
             }
             slug={
               mode === "edit"
@@ -677,8 +654,8 @@ function publishChecklist(
       block: true,
     },
     {
-      state: form.dek.trim() ? "ready" : "gap",
-      label: "Linha de apoio",
+      state: form.seoDescription.trim() || form.dek.trim() ? "ready" : "gap",
+      label: "Descrição no Google",
       block: true,
     },
     {

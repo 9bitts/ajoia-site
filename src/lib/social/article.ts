@@ -10,6 +10,7 @@ export async function loadSocialArticle(id: string) {
       id: true,
       title: true,
       dek: true,
+      seoDescription: true,
       body: true,
       section: true,
       isOpinion: true,
@@ -24,6 +25,7 @@ export async function loadSocialArticle(id: string) {
     : article.section;
   return {
     ...article,
+    dek: article.dek.trim() || article.seoDescription.trim(),
     opinion: article.isOpinion ?? sectionDefaultsToOpinion(article.section),
     sectionLabel,
     url: absoluteUrl(`/artigo/${article.slug}`),

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Ajoia Brasil — Projeto Livraria</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,520;9..144,620&family=Manrope:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,460;8..60,560&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4 portrait; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #141416;
+      --muted: #4a4e57;
+      --dim: #6b6f78;
+      --gold: #8d6a2f;
+      --gold-bright: #c6a35a;
+      --gold-deep: #6e5224;
+      --line: rgba(17, 17, 19, 0.12);
+      --soft: #f3f3f4;
+      --night: #070708;
+      --mast: #111113;
+    }
+    html, body { background: #9a9aa3; }
+    body {
+      font-family: "Manrope", "Segoe UI", sans-serif;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .page {
+      width: 210mm;
+      height: 297mm;
+      background: #fff;
+      position: relative;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      display: flex;
+      flex-direction: column;
+    }
+    .page:last-child { page-break-after: auto; break-after: auto; }
+    .mast {
+      background: var(--mast);
+      padding: 7mm 16mm 6mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .mast img {
+      height: 11mm;
+      width: auto;
+      max-width: none;
+      display: block;
+      flex: 0 0 auto;
+    }
+    .mast span {
+      color: var(--gold-bright);
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .body {
+      padding: 10mm 16mm 16mm;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    h1, h2 {
+      font-family: "Fraunces", Georgia, serif;
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    h2 { font-size: 28px; line-height: 1.08; margin-top: 2.5mm; }
+    p, li { font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+    .lede {
+      font-family: "Source Serif 4", Georgia, serif;
+      font-size: 15.5px;
+      line-height: 1.42;
+      color: #2a2c31;
+      margin-top: 3.5mm;
+    }
+    .rule { width: 28mm; height: 2px; background: var(--gold-bright); margin-top: 4mm; }
+    .foot {
+      position: absolute;
+      left: 16mm; right: 16mm; bottom: 7mm;
+      display: flex; justify-content: space-between;
+      font-size: 9px; letter-spacing: 0.04em; color: #8a8d96;
+    }
+    h3 {
+      font-family: "Manrope", sans-serif;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+    .n {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin-bottom: 1.6mm;
+    }
+    .card {
+      border: 1px solid var(--line);
+      background: #fff;
+      padding: 4.5mm 5mm 5mm;
+    }
+    .card.soft { background: var(--soft); border-color: transparent; }
+    .card.gold { background: #f8f3ea; border-color: transparent; }
+    .card p { margin-top: 1.6mm; font-size: 11.5px; line-height: 1.42; }
+    strong { color: var(--ink); font-weight: 700; }
+
+    .cover {
+      background: var(--night);
+      color: #fff;
+      padding: 16mm 16mm 18mm;
+      align-items: flex-start;
+    }
+    .cover img {
+      height: 18mm;
+      width: auto;
+      max-width: none;
+      flex: 0 0 auto;
+      align-self: flex-start;
+    }
+    .cover .kicker { color: var(--gold-bright); }
+    .cover h1 {
+      color: #fff;
+      font-size: 52px;
+      line-height: 0.96;
+      margin-top: 14mm;
+      max-width: 175mm;
+    }
+    .cover .lede {
+      color: rgba(255,255,255,0.86);
+      max-width: 162mm;
+      margin-top: 6mm;
+      font-size: 16.5px;
+    }
+    .cover .rule { background: var(--gold-bright); margin-top: 7mm; }
+    .pills { margin-top: 7mm; }
+    .pill {
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      border-radius: 999px;
+      padding: 2mm 3.5mm;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin: 0 2mm 2mm 0;
+    }
+    .split {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 4mm;
+      margin-top: 0;
+    }
+    .split article {
+      border: 1px solid rgba(198, 163, 90, 0.45);
+      padding: 6mm 6.5mm 5.5mm;
+    }
+    .split em {
+      display: block;
+      font-style: normal;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+    }
+    .split b {
+      display: block;
+      margin-top: 2mm;
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 42px;
+      font-weight: 560;
+      letter-spacing: -0.03em;
+      color: #fff;
+      line-height: 1;
+    }
+    .split p {
+      margin-top: 2.5mm;
+      font-size: 12px;
+      line-height: 1.4;
+      color: rgba(255,255,255,0.72);
+    }
+    .parts {
+      margin-top: 3.5mm;
+      display: grid;
+      gap: 1.6mm;
+    }
+    .parts span {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: rgba(255,255,255,0.82);
+      border-top: 1px solid rgba(198,163,90,0.28);
+      padding-top: 1.6mm;
+    }
+    .parts b { font-size: 12px; color: var(--gold-bright); font-family: "Manrope", sans-serif; letter-spacing: 0; font-weight: 800; }
+    .cover-bottom { margin-top: auto; }
+    .cover-note {
+      margin-top: 8mm;
+      font-size: 12px;
+      line-height: 1.5;
+      color: rgba(255,255,255,0.62);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+    .section { margin-top: 7mm; }
+    .flow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; margin-top: 5mm; }
+    .step-n {
+      width: 7mm; height: 7mm; border-radius: 999px;
+      background: var(--gold-deep); color: #fff;
+      font-size: 12px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 2.5mm;
+    }
+    .flow p { margin-top: 1.5mm; font-size: 11.5px; }
+
+    .shares {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr 1fr 0.8fr;
+      gap: 3mm;
+      margin-top: 5mm;
+    }
+    .share {
+      background: var(--soft);
+      padding: 4.5mm 4mm 4mm;
+    }
+    .share.lead {
+      background: var(--night);
+      color: #fff;
+    }
+    .share .pct {
+      font-family: "Fraunces", Georgia, serif;
+      font-size: 32px;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--gold-deep);
+    }
+    .share.lead .pct { color: #fff; }
+    .share em {
+      display: block;
+      margin-top: 2mm;
+      font-style: normal;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .share.lead em { color: var(--gold-bright); }
+    .share p { margin-top: 1.5mm; font-size: 11px; line-height: 1.35; }
+    .share.lead p { color: rgba(255,255,255,0.72); }
+
+    .note {
+      margin-top: 5mm;
+      border-left: 3px solid var(--gold-bright);
+      background: var(--soft);
+      padding: 3.5mm 5mm;
+    }
+    .note.anchor, .close.anchor { margin-top: auto; }
+    .note p { font-size: 12px; }
+
+    .checks { margin-top: 4.5mm; display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm 5mm; }
+    .check {
+      display: grid;
+      grid-template-columns: 7mm 1fr;
+      gap: 2.5mm;
+      align-items: start;
+    }
+    .mark {
+      width: 6.2mm; height: 6.2mm;
+      border: 1.5px solid var(--gold-deep);
+      color: var(--gold-deep);
+      font-size: 11px;
+      font-weight: 800;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .check p { font-size: 12px; line-height: 1.35; color: var(--ink); padding-top: 0.4mm; }
+
+    .authors {
+      margin-top: 4mm;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 8mm;
+    }
+    .author {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 1px solid var(--line);
+      padding: 2.1mm 0;
+      font-size: 12.5px;
+      color: var(--ink);
+      font-weight: 650;
+    }
+    .author span {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--gold);
+    }
+
+    .close {
+      margin-top: 6mm;
+      background: var(--night);
+      color: #fff;
+      padding: 6mm 7mm 5.5mm;
+    }
+    .close h2 { color: #fff; font-size: 22px; margin-top: 0; }
+    .close p { color: rgba(255,255,255,0.78); margin-top: 2mm; font-size: 12.5px; }
+    .close .row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 4mm;
+      margin-top: 4.5mm;
+    }
+    .close .row div {
+      border-top: 1px solid rgba(198,163,90,0.4);
+      padding-top: 2.5mm;
+    }
+    .close b {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-bright);
+      font-weight: 800;
+    }
+    .close span {
+      display: block;
+      margin-top: 1mm;
+      font-size: 13px;
+      color: #fff;
+      font-weight: 650;
+    }
+  </style>
+</head>
+<body>
+
+<section class="page cover">
+  <img src="../../public/images/logo-ajoia.png" alt="Ajoia Brasil" />
+  <p class="kicker" style="margin-top: 16mm;">Minuta de projeto · Diretoria Executiva</p>
+  <h1>Livraria<br />Ajoia Brasil.</h1>
+  <div class="rule"></div>
+  <p class="lede">Espaço exclusivo, no site da Ajoia, para a comercialização das obras autorais dos associados: livros, revistas e documentários, em formato impresso e digital.</p>
+  <div class="pills">
+    <span class="pill">Autores associados</span>
+    <span class="pill">Impresso e digital</span>
+    <span class="pill">Mercado Pago</span>
+    <span class="pill">Correios</span>
+  </div>
+  <div class="cover-bottom">
+  <div class="split">
+    <article>
+      <em>Autor</em>
+      <b>60%</b>
+      <p>Fica com o associado autor sobre o valor da obra. O envio é repassado à parte, pelo valor dos Correios.</p>
+    </article>
+    <article>
+      <em>Ajoia · 40%</em>
+      <div class="parts">
+        <span>Instituição <b>20%</b></span>
+        <span>Tecnologia <b>15%</b></span>
+        <span>Marketing <b>5%</b></span>
+      </div>
+    </article>
+  </div>
+  <p class="cover-note">Associação Brasileira de Jornalistas Independentes e Afiliados<br />Belo Horizonte, 8 de dezembro de 2026 · Inicialmente restrita a autores associados</p>
+  </div>
+</section>
+
+<section class="page">
+  <div class="mast">
+    <img src="../../public/images/logo-ajoia.png" alt="Ajoia Brasil" />
+    <span>O projeto</span>
+  </div>
+  <div class="body">
+    <p class="kicker">Objetivo</p>
+    <h2>Um espaço da associação<br />para a obra do associado.</h2>
+    <p class="lede">Abrir, em parceria da Ajoia Brasil com os associados, a comercialização de obras autorais — livros, revistas, documentários — em formatos impressos e digitais. A livraria fica no site da Ajoia e, nesta primeira etapa, atende apenas autores associados.</p>
+
+    <div class="section">
+      <p class="kicker">Formato comercial</p>
+      <h2 style="font-size: 24px;">A venda passa pelo<br />Mercado Pago. O envio, pelos Correios.</h2>
+    </div>
+    <div class="grid-2" style="margin-top: 5mm;">
+      <article class="card gold">
+        <p class="n">01 · Conta digital</p>
+        <h3>Mercado Pago</h3>
+        <p>Toda a movimentação financeira corre na conta digital Mercado Pago. A Ajoia já tem a conta aberta. Cada associado interessado abre a própria conta, pessoa física ou jurídica, para receber as vendas e fazer os repasses.</p>
+      </article>
+      <article class="card gold">
+        <p class="n">02 · Entrega</p>
+        <h3>Contrato com os Correios</h3>
+        <p>A associação trata com os Correios um contrato de entrega das vendas. A expectativa é um desconto de 20% a 40% sobre o preço normal das remessas. O frete é faturado em nome da Ajoia Brasil.</p>
+      </article>
+    </div>
+
+    <div class="flow">
+      <article>
+        <div class="step-n">1</div>
+        <h3>O leitor paga</h3>
+        <p>Na compra, o valor da obra mais o envio entra na conta do associado autor no Mercado Pago.</p>
+      </article>
+      <article>
+        <div class="step-n">2</div>
+        <h3>O autor repassa</h3>
+        <p>O associado doa à Ajoia os 40% da obra e devolve o valor dos Correios, faturado em nome da associação.</p>
+      </article>
+      <article>
+        <div class="step-n">3</div>
+        <h3>O autor envia</h3>
+        <p>Confirmado o pagamento, o associado posta o pedido em uma agência dos Correios.</p>
+      </article>
+    </div>
+
+    <div class="note anchor">
+      <p>Os prazos de recebimento da venda e de postagem nos Correios ainda estão em avaliação. Assim que a mecânica ficar definida, os associados serão comunicados.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Ajoia Brasil · Projeto Livraria</span><span>02</span></div>
+</section>
+
+<section class="page">
+  <div class="mast">
+    <img src="../../public/images/logo-ajoia.png" alt="Ajoia Brasil" />
+    <span>Plano negocial</span>
+  </div>
+  <div class="body">
+    <p class="kicker">Receita da obra</p>
+    <h2>Sessenta por cento com o autor.<br />Quarenta, com a Ajoia.</h2>
+    <p class="lede">O plano vale sobre o valor da obra. O frete dos Correios não entra nessa divisão: ele é repassado integralmente, porque a fatura sai em nome da Ajoia.</p>
+    <div class="shares">
+      <article class="share lead">
+        <div class="pct">60%</div>
+        <em>Autor</em>
+        <p>Permanece com o associado que assina a obra.</p>
+      </article>
+      <article class="share">
+        <div class="pct">20%</div>
+        <em>Ajoia</em>
+        <p>Participação da associação.</p>
+      </article>
+      <article class="share">
+        <div class="pct">15%</div>
+        <em>TI Ajoia</em>
+        <p>Plataforma e operação.</p>
+      </article>
+      <article class="share">
+        <div class="pct">5%</div>
+        <em>MKT</em>
+        <p>Divulgação.</p>
+      </article>
+    </div>
+
+    <div class="grid-2" style="margin-top: 6mm;">
+      <article class="card soft">
+        <p class="n">Recibo</p>
+        <h3>Quem vende, quem emite</h3>
+        <p>O associado autor emite o recibo da venda, correspondente a 100% da obra mais o valor dos Correios.</p>
+      </article>
+      <article class="card soft">
+        <p class="n">Nota fiscal</p>
+        <h3>O repasse, em nome da Ajoia</h3>
+        <p>A Ajoia emite nota fiscal ao associado sobre a doação do repasse: 40% do valor da obra, mais os Correios.</p>
+      </article>
+    </div>
+
+    <div class="section">
+      <p class="kicker">O que cabe ao autor</p>
+      <h2 style="font-size: 22px;">Cadastro, registro e a liberdade de vender.</h2>
+    </div>
+    <div class="grid-2" style="margin-top: 4mm;">
+      <article class="card">
+        <p class="n">Acervo</p>
+        <h3>Quantas obras quiser</h3>
+        <p>A plataforma recebe o número de títulos que o autor decidir expor. A venda só abre depois que as peças e os dados pedidos forem entregues.</p>
+      </article>
+      <article class="card">
+        <p class="n">Registro</p>
+        <h3>Biblioteca Nacional</h3>
+        <p>Cabe ao autor observar o registro da obra na Biblioteca Nacional antes de colocá-la à venda.</p>
+      </article>
+      <article class="card">
+        <p class="n">Comercial</p>
+        <h3>Combos e promoções</h3>
+        <p>O autor compõe combos e define promoções conforme a própria conveniência. Os gestores da livraria precisam ser avisados com tempo hábil para implantar no sistema.</p>
+      </article>
+      <article class="card">
+        <p class="n">Parceria</p>
+        <h3>Contrato de doação</h3>
+        <p>O repasse à Ajoia se formaliza em contrato de parceria, sob a forma de doação, a ser disponibilizado e assinado pelo associado.</p>
+      </article>
+    </div>
+  </div>
+  <div class="foot"><span>Ajoia Brasil · Projeto Livraria</span><span>03</span></div>
+</section>
+
+<section class="page">
+  <div class="mast">
+    <img src="../../public/images/logo-ajoia.png" alt="Ajoia Brasil" />
+    <span>Cadastro</span>
+  </div>
+  <div class="body">
+    <p class="kicker">Peças para os gestores</p>
+    <h2>O que o autor envia<br />para a obra entrar no ar.</h2>
+    <div class="checks">
+      <div class="check"><div class="mark">1</div><p>Contrato de parceria assinado, na forma de doação dos repasses à Ajoia.</p></div>
+      <div class="check"><div class="mark">2</div><p>Título oficial da obra.</p></div>
+      <div class="check"><div class="mark">3</div><p>Informações técnicas: características, número de páginas, dimensões e peso.</p></div>
+      <div class="check"><div class="mark">4</div><p>Imagem da capa e da contracapa.</p></div>
+      <div class="check"><div class="mark">5</div><p>Sinopse da obra.</p></div>
+      <div class="check"><div class="mark">6</div><p>Valor do exemplar, físico e digital.</p></div>
+    </div>
+
+    <div class="section">
+      <p class="kicker">Já cadastrados</p>
+      <h2 style="font-size: 22px;">Associados autores na livraria.</h2>
+    </div>
+    <div class="authors">
+      <div class="author">Adriana Garcia <span>AP</span></div>
+      <div class="author">Alexandre Siqueira <span>MG</span></div>
+      <div class="author">Ana Paula Rocha <span>SP</span></div>
+      <div class="author">Antônio Fernando Pinheiro Pedro <span>SP</span></div>
+      <div class="author">Dan Berg <span>SP</span></div>
+      <div class="author">Jorge Bessa <span>DF</span></div>
+      <div class="author">Lena Brandão <span>MG</span></div>
+      <div class="author">Luis Góes <span>MG</span></div>
+      <div class="author">Professor Borto <span>RS</span></div>
+      <div class="author">Luíz Chrispino <span></span></div>
+    </div>
+
+    <div class="note">
+      <p>As obras só ficam disponíveis para venda depois da entrega das informações pedidas. Associado autor que queira se cadastrar fala com Alexandre Siqueira.</p>
+    </div>
+
+    <div class="close anchor">
+      <h2>Belo Horizonte, 8 de dezembro de 2026.</h2>
+      <p>Minuta para ciência dos associados. A livraria começa restrita aos autores da Ajoia e abre espaço a cada obra devidamente cadastrada.</p>
+      <div class="row">
+        <div>
+          <b>Expedição</b>
+          <span>Diretoria Executiva</span>
+        </div>
+        <div>
+          <b>Cadastro</b>
+          <span>Alexandre Siqueira</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Ajoia Brasil · Projeto Livraria</span><span>04</span></div>
+</section>
+
+</body>
+</html>

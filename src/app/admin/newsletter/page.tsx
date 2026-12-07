@@ -98,6 +98,7 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
         id: true,
         title: true,
         dek: true,
+        seoDescription: true,
         slug: true,
         section: true,
         imageUrl: true,
@@ -124,7 +125,7 @@ export default async function NewsletterAdminPage({ searchParams }: Props) {
     return {
       id: item.id,
       title: item.title,
-      dek: item.dek,
+      dek: item.seoDescription.trim() || item.dek,
       kicker: isSectionSlug(item.section) ? sectionMeta[item.section].label : item.section,
       author: item.author.name,
       dateLabel: item.publishedAt

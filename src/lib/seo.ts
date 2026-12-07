@@ -179,7 +179,7 @@ export function articleJsonLd(article: PublicArticle) {
       {
         "@type": "NewsArticle",
         headline: article.title,
-        description: article.dek,
+        description: article.seoDescription.trim() || article.dek,
         ...(article.image ? { image: [absoluteUrl(article.image)] } : {}),
         datePublished: article.publishedAt,
         dateModified: article.updatedAt,

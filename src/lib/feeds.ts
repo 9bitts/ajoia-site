@@ -24,7 +24,7 @@ export async function renderFeed(section?: SectionSlug) {
       <link>${xmlEscape(itemLink)}</link>
       <guid isPermaLink="true">${xmlEscape(itemLink)}</guid>
       <pubDate>${xmlEscape(pub)}</pubDate>
-      <description>${xmlEscape(article.dek)}</description>
+      <description>${xmlEscape(article.seoDescription.trim() || article.dek)}</description>
       <category>${xmlEscape(sectionMeta[article.section].label)}</category>
       <dc:creator>${xmlEscape(article.authorName)}</dc:creator>
     </item>`;
