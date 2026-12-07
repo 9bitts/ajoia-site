@@ -18,6 +18,11 @@ async function saveSubscription(subscription: PushSubscription) {
   if (!response.ok) throw new Error("save");
 }
 
+export function registerNewsWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+}
+
 async function subscriptionFor(publicKey: string) {
   const registration = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;

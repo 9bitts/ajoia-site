@@ -46,6 +46,11 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   applicationName: siteConfig.name,
+  appleWebApp: {
+    capable: true,
+    title: "Ajoia",
+    statusBarStyle: "default",
+  },
   authors: [{ name: siteConfig.name, url: siteConfig.url }],
   creator: siteConfig.name,
   publisher: siteConfig.name,
@@ -104,6 +109,7 @@ export default async function RootLayout({
   return (
     <html lang="pt-BR" data-theme="light" suppressHydrationWarning>
       <head>
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {analyticsOn && (
           <Script id="consent-default" nonce={nonce} strategy="beforeInteractive">

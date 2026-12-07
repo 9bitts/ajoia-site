@@ -39,7 +39,8 @@ export default function PrivacyPage() {
         </p>
         <p>
           Aviso de matéria nova: se você tocar em Ativar, o navegador cria um endereço técnico
-          para receber o aviso quando uma matéria entra no ar. Não pedimos nome nem e-mail.
+          para receber o aviso quando uma matéria entra no ar. No iPhone, isso só funciona com o
+          site instalado na Tela de Início. Não pedimos nome nem e-mail.
           Desativar nas configurações do navegador encerra o envio. Quando o navegador recusa o
           aviso, esse endereço sai do portal.
         </p>
