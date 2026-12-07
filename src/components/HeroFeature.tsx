@@ -17,7 +17,7 @@ export function HeroFeature({ lead, side, latest }: Props) {
   const section = sectionMeta[lead.section];
   const shown = side.slice(0, 2);
   const exclude = new Set([lead.slug, ...shown.map((item) => item.slug)]);
-  const rail = latest.filter((item) => !exclude.has(item.slug)).slice(0, 7);
+  const rail = latest.filter((item) => !exclude.has(item.slug)).slice(0, 3);
 
   return (
     <section className="mx-auto grid max-w-content gap-8 px-4 pt-6 sm:px-5 lg:grid-cols-12 lg:pt-8">
