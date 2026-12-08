@@ -39,7 +39,7 @@ export default async function NewArticlePage() {
             section: "politica",
             status: "DRAFT",
             featured: false,
-            principal: false,
+            principal: true,
             breaking: false,
             imageUrl: null,
             imageAlt: "",

@@ -352,9 +352,8 @@ export function ArticleForm({
               />
               <span>
                 Em destaque.
-                <span className="mt-1 block text-xs text-mist-dim">
-                  A faixa do topo da página inicial. Fica até outra matéria
-                  publicada ser marcada no lugar.
+                <span className="mt-1 block text-xs text-red-400">
+                  Se marcar e publicar, esta notícia substitui o destaque atual.
                 </span>
               </span>
             </label>
@@ -368,10 +367,9 @@ export function ArticleForm({
                 }
               />
               <span>
-                Manchete grande da capa.
-                <span className="mt-1 block text-xs text-mist-dim">
-                  A notícia maior. Fica até outra matéria publicada ser marcada
-                  no lugar.
+                Mostrar na capa.
+                <span className="mt-1 block text-xs text-red-400">
+                  Se desmarcar e publicar, a capa mantém a notícia anterior.
                 </span>
               </span>
             </label>

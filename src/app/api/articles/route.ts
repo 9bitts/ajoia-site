@@ -121,19 +121,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: author.error }, { status: author.statusCode });
   }
 
-  const principal = session.user.role === "ADMIN" && Boolean(data.principal);
+  const principal =
+    session.user.role === "ADMIN" ? Boolean(data.principal) : true;
   const featured = session.user.role === "ADMIN" && Boolean(data.featured);
 
   const article = await prisma.$transaction(async (tx) => {
     if (principal && resolved.status === "PUBLISHED") {
       await tx.article.updateMany({
-        where: { principal: true },
+        where: { principal: true, status: "PUBLISHED" },
         data: { principal: false },
       });
     }
     if (featured && resolved.status === "PUBLISHED") {
       await tx.article.updateMany({
-        where: { featured: true },
+        where: { featured: true, status: "PUBLISHED" },
         data: { featured: false },
       });
     }

@@ -285,6 +285,8 @@ async function importPost(input: {
         body,
         section,
         status: "PENDING",
+        principal: true,
+        featured: false,
         imageUrl,
         imageAlt: imageAlt.slice(0, 300),
         seoDescription: parsed.dek.slice(0, 220),

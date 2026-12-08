@@ -214,15 +214,22 @@ export async function PUT(req: Request, { params }: Params) {
       resolved.status === "PUBLISHED"
     ) {
       await tx.article.updateMany({
-        where: { principal: true, NOT: { id } },
+        where: { principal: true, status: "PUBLISHED", NOT: { id } },
         data: { principal: false },
       });
     }
-    const featured =
-      session.user.role === "ADMIN" ? Boolean(data.featured) : existing.featured;
+    const enteringPending =
+      session.user.role !== "ADMIN" &&
+      resolved.status === "PENDING" &&
+      existing.status !== "PENDING";
+    const featured = session.user.role === "ADMIN"
+      ? Boolean(data.featured)
+      : enteringPending
+        ? false
+        : existing.featured;
     if (session.user.role === "ADMIN" && featured && resolved.status === "PUBLISHED") {
       await tx.article.updateMany({
-        where: { featured: true, NOT: { id } },
+        where: { featured: true, status: "PUBLISHED", NOT: { id } },
         data: { featured: false },
       });
     }
@@ -243,7 +250,9 @@ export async function PUT(req: Request, { params }: Params) {
         principal:
           session.user.role === "ADMIN"
             ? Boolean(data.principal ?? existing.principal)
-            : existing.principal,
+            : enteringPending
+              ? true
+              : existing.principal,
         breaking:
           session.user.role === "ADMIN"
             ? Boolean(data.breaking)
