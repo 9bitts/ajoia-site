@@ -22,6 +22,7 @@ import { slugify } from "@/lib/slug";
 import { uploadMedia } from "@/lib/upload-client";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { BodyField } from "@/components/admin/BodyField";
+import { CoverCrop } from "@/components/admin/CoverCrop";
 import { editorPlainText } from "@/lib/article-editor-html";
 import { GalleryFields } from "@/components/admin/GalleryFields";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
@@ -98,6 +99,8 @@ export function ArticleForm({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [coverLibrary, setCoverLibrary] = useState(false);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [openingCover, setOpeningCover] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -112,10 +115,44 @@ export function ArticleForm({
     try {
       const url = await uploadMedia(file);
       setForm((f) => ({ ...f, imageUrl: url }));
+      setCoverFile(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro no upload");
     } finally {
       setUploading(false);
+    }
+  }
+
+  function onPickCover(file: File) {
+    const tooLarge = fileTooLargeMessage(file);
+    if (tooLarge) {
+      setError(tooLarge);
+      return;
+    }
+    if (file.type && !file.type.startsWith("image/")) {
+      setError("A capa aceita foto. O vídeo entra no meio do texto.");
+      return;
+    }
+    setError("");
+    setCoverFile(file);
+  }
+
+  async function onEditCover() {
+    if (!form.imageUrl || uploading || openingCover) return;
+    setOpeningCover(true);
+    setError("");
+    try {
+      const response = await fetch(form.imageUrl);
+      if (!response.ok) throw new Error("Não foi possível abrir a foto para ajustar.");
+      const blob = await response.blob();
+      if (blob.type && !blob.type.startsWith("image/")) {
+        throw new Error("Não foi possível abrir a foto para ajustar.");
+      }
+      setCoverFile(new File([blob], "capa.jpg", { type: blob.type || "image/jpeg" }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível abrir a foto para ajustar.");
+    } finally {
+      setOpeningCover(false);
     }
   }
 
@@ -429,31 +466,44 @@ export function ArticleForm({
             </div>
             <div className="space-y-3">
               <div className="flex flex-wrap gap-3">
-                <label className="inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white">
+                <label className={`inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white ${uploading || openingCover ? "pointer-events-none opacity-50" : ""}`}>
                   Inserir foto
                   <input
                     type="file"
                     accept="image/*"
-                    disabled={uploading}
+                    disabled={uploading || openingCover}
                     className="sr-only"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) void onUpload(file);
+                      if (file) onPickCover(file);
                       e.target.value = "";
                     }}
                   />
                 </label>
                 <button
                   type="button"
-                  disabled={uploading}
+                  disabled={uploading || openingCover}
                   onClick={() => setCoverLibrary(true)}
                   className="inline-flex min-h-11 items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
                 >
                   Foto da biblioteca
                 </button>
+                {form.imageUrl && (
+                  <button
+                    type="button"
+                    disabled={uploading || openingCover}
+                    onClick={() => void onEditCover()}
+                    className="inline-flex min-h-11 items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white disabled:opacity-50"
+                  >
+                    Ajustar foto
+                  </button>
+                )}
               </div>
               {uploading && (
                 <p className="text-xs text-mist-dim">Enviando imagem…</p>
+              )}
+              {openingCover && (
+                <p className="text-xs text-mist-dim">Abrindo foto…</p>
               )}
               {form.imageUrl && (
                 <button
@@ -466,6 +516,19 @@ export function ArticleForm({
               )}
             </div>
           </div>
+          {coverFile && (
+            <CoverCrop
+              file={coverFile}
+              busy={uploading}
+              error={error}
+              onCancel={() => {
+                if (uploading) return;
+                setCoverFile(null);
+                setError("");
+              }}
+              onConfirm={(file) => void onUpload(file)}
+            />
+          )}
           {coverLibrary && (
             <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4 sm:p-8">
               <div className="mx-auto max-w-5xl border border-white/15 bg-[#0c0c0e] p-4">
