@@ -20,9 +20,11 @@ import {
 } from "@/lib/sections";
 import { slugify } from "@/lib/slug";
 import { uploadMedia } from "@/lib/upload-client";
+import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { BodyField } from "@/components/admin/BodyField";
 import { GalleryFields } from "@/components/admin/GalleryFields";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
+import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
 import type { GalleryItem } from "@/lib/gallery";
 
 type ArticleStatusValue = "DRAFT" | "PENDING" | "PUBLISHED";
@@ -94,10 +96,16 @@ export function ArticleForm({
   const [form, setForm] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [coverLibrary, setCoverLibrary] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
   async function onUpload(file: File) {
+    const tooLarge = fileTooLargeMessage(file);
+    if (tooLarge) {
+      setError(tooLarge);
+      return;
+    }
     setUploading(true);
     setError("");
     try {
@@ -108,6 +116,21 @@ export function ArticleForm({
     } finally {
       setUploading(false);
     }
+  }
+
+  function useCoverAsset(asset: MediaAsset) {
+    if (/\.(mp4|webm)$/i.test(asset.url)) {
+      setError("A capa aceita foto. O vídeo entra no meio do texto.");
+      setCoverLibrary(false);
+      return;
+    }
+    setError("");
+    setForm((f) => ({
+      ...f,
+      imageUrl: asset.url,
+      imageAlt: f.imageAlt.trim() || asset.alt || "",
+    }));
+    setCoverLibrary(false);
   }
 
   async function onSubmit(status: ArticleStatusValue) {
@@ -404,16 +427,30 @@ export function ArticleForm({
               )}
             </div>
             <div className="space-y-3">
-              <input
-                type="file"
-                accept="image/*"
-                disabled={uploading}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void onUpload(file);
-                }}
-                className="block w-full text-sm text-mist-muted file:mr-3 file:border-0 file:bg-mist file:px-3 file:py-2 file:text-xs file:font-semibold file:uppercase file:tracking-wider file:text-ink"
-              />
+              <div className="flex flex-wrap gap-3">
+                <label className="inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white">
+                  Inserir foto
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploading}
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void onUpload(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => setCoverLibrary(true)}
+                  className="inline-flex min-h-11 items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
+                >
+                  Foto da biblioteca
+                </button>
+              </div>
               {uploading && (
                 <p className="text-xs text-mist-dim">Enviando imagem…</p>
               )}
@@ -428,6 +465,23 @@ export function ArticleForm({
               )}
             </div>
           </div>
+          {coverLibrary && (
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4 sm:p-8">
+              <div className="mx-auto max-w-5xl border border-white/15 bg-[#0c0c0e] p-4">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <p className="font-display text-2xl text-white">Biblioteca</p>
+                  <button
+                    type="button"
+                    onClick={() => setCoverLibrary(false)}
+                    className="text-xs uppercase tracking-[0.14em] text-mist-dim hover:text-white"
+                  >
+                    Fechar
+                  </button>
+                </div>
+                <MediaBrowser onPick={useCoverAsset} />
+              </div>
+            </div>
+          )}
         </div>
 
         <label className="block">
