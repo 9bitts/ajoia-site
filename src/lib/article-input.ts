@@ -1,10 +1,15 @@
 import { z } from "zod";
+import { editorPlainText } from "@/lib/article-editor-html";
 
 export const articleInputSchema = z.object({
   title: z.string().trim().min(3).max(300),
   dek: z.string().max(2000).default(""),
   showDek: z.boolean().optional(),
-  body: z.string().trim().min(10).max(400_000),
+  body: z
+    .string()
+    .trim()
+    .max(400_000)
+    .refine((value) => editorPlainText(value).length >= 10),
   section: z.string().max(40),
   status: z.enum(["DRAFT", "PENDING", "PUBLISHED"]),
   featured: z.boolean().optional(),

@@ -367,7 +367,8 @@ html[data-theme="light"] .on-dark .brand-logo-img {
 }
 
 .prose-ajoia p,
-.prose-ajoia li {
+.prose-ajoia li,
+.body-editor > div {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -376,6 +377,33 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   line-height: 1.8;
   color: var(--text-muted);
   font-family: var(--font-serif), serif;
+}
+
+.prose-ajoia strong,
+.prose-ajoia b {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.prose-ajoia em,
+.prose-ajoia i {
+  font-style: italic;
+}
+
+.body-editor {
+  position: relative;
+  caret-color: var(--text);
+}
+
+.body-editor[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  top: 0.75rem;
+  left: 1rem;
+  right: 1rem;
+  color: var(--text-dim);
+  pointer-events: none;
+  font-family: var(--font-serif), Georgia, serif;
 }
 
 .prose-ajoia h2,
@@ -429,6 +457,10 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   padding-left: 1rem;
   font-family: var(--font-serif), serif;
   color: var(--text);
+}
+
+.prose-ajoia blockquote p:last-child {
+  margin-bottom: 0;
 }
 
 .prose-ajoia img {
@@ -511,7 +543,8 @@ html[data-theme="light"] .on-dark .brand-logo-img {
 }
 
 @media (min-width: 640px) {
-  .prose-ajoia p {
+  .prose-ajoia p,
+  .body-editor > div {
     font-size: 1.125rem;
   }
 }

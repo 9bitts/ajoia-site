@@ -1,11 +1,19 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { youtubeEmbedUrl } from "@/lib/youtube";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArticleHtml } from "@/components/ArticleHtml";
+import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
+import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
+import { normalizeArticleHtml, sanitizeArticleHtml } from "@/lib/article-html";
+import {
+  cleanEditorHtml,
+  displayHtml,
+  normalizeLinkHref,
+  toEditorHtml,
+} from "@/lib/article-editor-html";
 import { IMAGE_MAX_LABEL, VIDEO_MAX_LABEL, fileTooLargeMessage } from "@/lib/upload-limits";
 import { uploadMedia } from "@/lib/upload-client";
-import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
-import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
+import { youtubeEmbedUrl } from "@/lib/youtube";
 
 function escapeHtml(value: string) {
   return value
@@ -18,16 +26,161 @@ function escapeHtml(value: string) {
 function figure(url: string, caption: string) {
   const alt = caption || "Imagem da matéria";
   const cap = caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : "";
-  return `\n<figure><img src="${url}" alt="${escapeHtml(alt)}" />${cap}</figure>\n`;
+  return `<figure><img src="${url}" alt="${escapeHtml(alt)}" />${cap}</figure>`;
 }
 
 function videoTag(url: string) {
-  return `\n<video src="${url}" controls preload="metadata"></video>\n`;
+  return `<video src="${url}" controls preload="metadata"></video>`;
 }
 
 function isVideo(url: string) {
   return /\.(mp4|webm)$/i.test(url);
 }
+
+type FormatState = {
+  bold: boolean;
+  italic: boolean;
+  link: boolean;
+  linked: boolean;
+  heading: boolean;
+  quote: boolean;
+  bullets: boolean;
+  numbers: boolean;
+  blocked: boolean;
+};
+
+const idleFormat: FormatState = {
+  bold: false,
+  italic: false,
+  link: false,
+  linked: false,
+  heading: false,
+  quote: false,
+  bullets: false,
+  numbers: false,
+  blocked: false,
+};
+
+function elementOf(node: Node | null) {
+  if (!node) return null;
+  return node instanceof HTMLElement ? node : node.parentElement;
+}
+
+function readFormat(editor: HTMLElement): FormatState {
+  const selection = window.getSelection();
+  if (!selection || !selection.anchorNode || !editor.contains(selection.anchorNode)) {
+    return idleFormat;
+  }
+  const el = elementOf(selection.anchorNode);
+  if (!el) return idleFormat;
+  const media = Boolean(el.closest("figure, iframe, video"));
+  const heading = Boolean(el.closest("h1, h2, h3, h4, h5, h6"));
+  return {
+    bold: !selection.isCollapsed && !heading && !media,
+    italic: !selection.isCollapsed && !media,
+    link: !selection.isCollapsed && !media,
+    linked: Boolean(el.closest("a")),
+    heading,
+    quote: Boolean(el.closest("blockquote")),
+    bullets: Boolean(el.closest("ul")),
+    numbers: Boolean(el.closest("ol")),
+    blocked: media,
+  };
+}
+
+function liftMedia(root: HTMLElement) {
+  root.querySelectorAll("figure, iframe, video").forEach((media) => {
+    const parent = media.parentElement;
+    if (!parent || parent === root) return;
+    if (!["P", "DIV", "H1", "H2", "LI", "BLOCKQUOTE"].includes(parent.tagName)) return;
+    parent.insertAdjacentElement("afterend", media);
+  });
+}
+
+function markEmpty(editor: HTMLElement) {
+  const text = editor.textContent?.replace(/\u00a0/g, " ").trim() ?? "";
+  const media = editor.querySelector("img, iframe, video, figure");
+  editor.dataset.empty = text || media ? "false" : "true";
+}
+
+function stripStrongInHeadings(root: HTMLElement) {
+  root.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((heading) => {
+    heading.querySelectorAll("strong, b").forEach((node) => {
+      const parent = node.parentNode;
+      if (!parent) return;
+      while (node.firstChild) parent.insertBefore(node.firstChild, node);
+      node.remove();
+    });
+  });
+}
+
+function leafBlock(node: Node | null, root: HTMLElement) {
+  let el = elementOf(node);
+  while (el && el !== root) {
+    if (["FIGURE", "IFRAME", "VIDEO"].includes(el.tagName)) return el;
+    if (["LI", "P", "H1", "H2", "H3", "H4", "H5", "H6", "DIV", "BLOCKQUOTE"].includes(el.tagName)) {
+      return el;
+    }
+    el = el.parentElement;
+  }
+  return null;
+}
+
+function placeCaret(el: HTMLElement) {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+}
+
+function blockHtml(block: HTMLElement) {
+  if (block.tagName === "BLOCKQUOTE") {
+    return block.innerHTML.replace(/^<p\b[^>]*>/i, "").replace(/<\/p>\s*$/i, "");
+  }
+  return block.innerHTML;
+}
+
+function replaceBlock(block: HTMLElement, next: HTMLElement) {
+  if (block.tagName === "LI") {
+    const list = block.parentElement;
+    if (list && (list.tagName === "UL" || list.tagName === "OL")) {
+      const rest = document.createElement(list.tagName.toLowerCase());
+      let sibling = block.nextElementSibling;
+      while (sibling) {
+        const following = sibling.nextElementSibling;
+        rest.appendChild(sibling);
+        sibling = following;
+      }
+      list.insertAdjacentElement("afterend", next);
+      if (rest.childElementCount) next.insertAdjacentElement("afterend", rest);
+      block.remove();
+      if (!list.querySelector("li")) list.remove();
+      return;
+    }
+  }
+  const quote = block.closest("blockquote");
+  if (quote && quote !== block) {
+    quote.replaceWith(next);
+    return;
+  }
+  block.replaceWith(next);
+}
+
+function linesOf(html: string) {
+  return html
+    .split(/<br\s*\/?>/i)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+const toolClass = (pressed: boolean) =>
+  `inline-flex min-h-11 items-center border px-3 text-[11px] uppercase tracking-[0.14em] disabled:cursor-not-allowed disabled:opacity-40 ${
+    pressed
+      ? "border-[var(--gold)] text-white"
+      : "border-white/20 text-mist hover:text-white"
+  }`;
 
 export function BodyField({
   value,
@@ -36,23 +189,258 @@ export function BodyField({
   value: string;
   onChange: (value: string) => void;
 }) {
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const rangeRef = useRef<Range | null>(null);
+  const emitted = useRef<string | null>(null);
+  const [format, setFormat] = useState<FormatState>(idleFormat);
+  const [preview, setPreview] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkHref, setLinkHref] = useState("");
   const [caption, setCaption] = useState("");
   const [youtube, setYoutube] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
 
-  function insert(html: string) {
-    const el = ref.current;
-    const start = el?.selectionStart ?? value.length;
-    const end = el?.selectionEnd ?? value.length;
-    onChange(`${value.slice(0, start)}${html}${value.slice(end)}`);
-    requestAnimationFrame(() => {
-      const cursor = start + html.length;
-      el?.focus();
-      el?.setSelectionRange(cursor, cursor);
-    });
+  const previewHtml = useMemo(
+    () => (preview ? sanitizeArticleHtml(normalizeArticleHtml(value)) : ""),
+    [preview, value]
+  );
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    if (emitted.current === null) {
+      editor.innerHTML = displayHtml(value);
+      emitted.current = value;
+      markEmpty(editor);
+      try {
+        document.execCommand("defaultParagraphSeparator", false, "p");
+      } catch {
+        /* O navegador segue com o separador que já usa. */
+      }
+      return;
+    }
+    if (value !== emitted.current && document.activeElement !== editor) {
+      editor.innerHTML = displayHtml(value);
+      emitted.current = value;
+      markEmpty(editor);
+    }
+  }, [value]);
+
+  useEffect(() => {
+    function onSelection() {
+      const editor = editorRef.current;
+      if (!editor) return;
+      const selection = window.getSelection();
+      if (selection && selection.rangeCount && selection.anchorNode && editor.contains(selection.anchorNode)) {
+        rangeRef.current = selection.getRangeAt(0).cloneRange();
+      }
+      setFormat(readFormat(editor));
+    }
+    document.addEventListener("selectionchange", onSelection);
+    return () => document.removeEventListener("selectionchange", onSelection);
+  }, []);
+
+  function sync() {
+    const editor = editorRef.current;
+    if (!editor) return;
+    liftMedia(editor);
+    stripStrongInHeadings(editor);
+    const next = cleanEditorHtml(editor.innerHTML);
+    markEmpty(editor);
+    if (next === emitted.current) return;
+    emitted.current = next;
+    onChange(next);
+  }
+
+  function rememberRange() {
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || !selection.rangeCount || !selection.anchorNode) return;
+    if (!editor.contains(selection.anchorNode)) return;
+    rangeRef.current = selection.getRangeAt(0).cloneRange();
+  }
+
+  function restoreRange() {
+    const editor = editorRef.current;
+    const range = rangeRef.current;
+    if (!editor || !range) return false;
+    if (!editor.contains(range.startContainer)) return false;
+    const selection = window.getSelection();
+    if (!selection) return false;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return true;
+  }
+
+  function insertHtml(html: string) {
+    const editor = editorRef.current;
+    if (!editor || !html) return;
+    const selection = window.getSelection();
+    let range: Range | null = null;
+    if (selection && selection.rangeCount && selection.anchorNode && editor.contains(selection.anchorNode)) {
+      range = selection.getRangeAt(0);
+    } else if (rangeRef.current && editor.contains(rangeRef.current.startContainer)) {
+      range = rangeRef.current;
+    }
+    if (!range) {
+      editor.insertAdjacentHTML("beforeend", html);
+    } else {
+      range.deleteContents();
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const fragment = template.content;
+      const last = fragment.lastChild;
+      range.insertNode(fragment);
+      if (last) {
+        range.setStartAfter(last);
+        range.collapse(true);
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+        rangeRef.current = range.cloneRange();
+      }
+    }
+    if (!editor.querySelector("p, h2")) {
+      editor.insertAdjacentHTML("beforeend", "<p><br></p>");
+    }
+    sync();
+  }
+
+  function currentBlock() {
+    const editor = editorRef.current;
+    if (!editor) return null;
+    restoreRange();
+    const selection = window.getSelection();
+    if (!selection?.anchorNode || !editor.contains(selection.anchorNode)) return null;
+    return leafBlock(selection.anchorNode, editor);
+  }
+
+  function applyInline(command: "bold" | "italic") {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    if (!restoreRange()) return;
+    const live = readFormat(editor);
+    if (command === "bold" && !live.bold) return;
+    if (command === "italic" && !live.italic) return;
+    document.execCommand(command);
+    sync();
+  }
+
+  function applyHeading() {
+    const block = currentBlock();
+    if (!block || ["FIGURE", "IFRAME", "VIDEO"].includes(block.tagName)) return;
+    if (block.tagName === "H2" || block.closest("h1, h2, h3, h4, h5, h6")) return;
+    const heading = document.createElement("h2");
+    heading.innerHTML = blockHtml(block);
+    replaceBlock(block, heading);
+    placeCaret(heading);
+    sync();
+  }
+
+  function applyQuote() {
+    const block = currentBlock();
+    if (!block || ["FIGURE", "IFRAME", "VIDEO"].includes(block.tagName)) return;
+    if (block.closest("blockquote")) return;
+    const quote = document.createElement("blockquote");
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = blockHtml(block);
+    quote.appendChild(paragraph);
+    replaceBlock(block, quote);
+    placeCaret(paragraph);
+    sync();
+  }
+
+  function applyList(ordered: boolean) {
+    const block = currentBlock();
+    if (!block || ["FIGURE", "IFRAME", "VIDEO"].includes(block.tagName)) return;
+    const tag = ordered ? "OL" : "UL";
+    const listParent = block.closest("ul, ol");
+    if (block.tagName === "LI" && listParent?.tagName === tag) return;
+    if (block.tagName === "LI" && listParent) {
+      const renamed = document.createElement(ordered ? "ol" : "ul");
+      renamed.innerHTML = listParent.innerHTML;
+      listParent.replaceWith(renamed);
+      sync();
+      return;
+    }
+    const list = document.createElement(ordered ? "ol" : "ul");
+    const lines = linesOf(blockHtml(block));
+    for (const line of lines.length ? lines : ["<br>"]) {
+      const item = document.createElement("li");
+      item.innerHTML = line;
+      list.appendChild(item);
+    }
+    replaceBlock(block, list);
+    const first = list.querySelector("li");
+    if (first) placeCaret(first);
+    sync();
+  }
+
+  function applyParagraph() {
+    const block = currentBlock();
+    if (!block || ["FIGURE", "IFRAME", "VIDEO"].includes(block.tagName)) return;
+    if (block.tagName === "P" && !block.closest("blockquote, ul, ol")) return;
+    const paragraph = document.createElement("p");
+    paragraph.innerHTML = blockHtml(block) || "<br>";
+    replaceBlock(block, paragraph);
+    placeCaret(paragraph);
+    sync();
+  }
+
+  function openLink() {
+    const editor = editorRef.current;
+    if (!editor) return;
+    rememberRange();
+    const live = readFormat(editor);
+    if (!live.link) return;
+    const selection = window.getSelection();
+    const el = elementOf(selection?.anchorNode ?? null);
+    setLinkHref(el?.closest("a")?.getAttribute("href") || "");
+    setLinkOpen(true);
+  }
+
+  function applyLink() {
+    const editor = editorRef.current;
+    const href = normalizeLinkHref(linkHref);
+    if (!editor || !href) {
+      setError("Cole um endereço http, https ou um caminho do site.");
+      return;
+    }
+    setError("");
+    editor.focus();
+    if (!restoreRange()) return;
+    document.execCommand("createLink", false, href);
+    setLinkOpen(false);
+    sync();
+  }
+
+  function removeLink() {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    restoreRange();
+    const selection = window.getSelection();
+    const el = elementOf(selection?.anchorNode ?? null);
+    const anchor = el?.closest("a");
+    if (anchor && editor.contains(anchor)) {
+      const parent = anchor.parentNode;
+      while (anchor.firstChild) parent?.insertBefore(anchor.firstChild, anchor);
+      anchor.remove();
+    }
+    setLinkOpen(false);
+    sync();
+  }
+
+  function onPaste(event: React.ClipboardEvent<HTMLDivElement>) {
+    event.preventDefault();
+    const html = event.clipboardData.getData("text/html");
+    const text = event.clipboardData.getData("text/plain");
+    let clean = html.trim() ? cleanEditorHtml(html) : "";
+    if (!clean.replace(/<[^>]+>/g, "").trim() && text.trim()) clean = toEditorHtml(text);
+    insertHtml(clean);
   }
 
   async function onPhotos(list: FileList | null) {
@@ -71,7 +459,7 @@ export function BodyField({
         const url = await uploadMedia(file);
         blocks.push(figure(url, files.length === 1 ? caption.trim() : ""));
       }
-      insert(blocks.join(""));
+      insertHtml(blocks.join(""));
       setCaption("");
     } catch (e) {
       const message = e instanceof Error ? e.message : "Erro no upload";
@@ -91,7 +479,7 @@ export function BodyField({
     setBusy(true);
     setError("");
     try {
-      insert(videoTag(await uploadMedia(file)));
+      insertHtml(videoTag(await uploadMedia(file)));
     } catch (e) {
       const message = e instanceof Error ? e.message : "Erro no upload";
       setError(`${message} O texto da matéria não foi alterado.`);
@@ -107,42 +495,143 @@ export function BodyField({
       return;
     }
     setError("");
-    insert(
-      `\n<iframe src="${src}" title="Vídeo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>\n`
+    insertHtml(
+      `<iframe src="${src}" title="Vídeo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>`
     );
     setYoutube("");
   }
 
   function useAsset(asset: MediaAsset) {
-    insert(isVideo(asset.url) ? videoTag(asset.url) : figure(asset.url, caption.trim()));
+    insertHtml(isVideo(asset.url) ? videoTag(asset.url) : figure(asset.url, caption.trim()));
     setCaption("");
     setLibrary(false);
   }
 
   return (
-    <div>
-      <label className="block">
-        <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-          Texto
-        </span>
-        <textarea
-          ref={ref}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          rows={14}
-          className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 font-serif text-base leading-relaxed text-white outline-none focus:border-mist/50"
-        />
-      </label>
+    <div ref={wrapRef}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Texto</span>
+        <button
+          type="button"
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setPreview((open) => !open)}
+          className="text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
+        >
+          {preview ? "Fechar prévia" : "Ver como fica"}
+        </button>
+      </div>
+      <div
+        className="mt-2 flex flex-wrap gap-2"
+        onMouseDown={(event) => {
+          if ((event.target as HTMLElement).closest("input")) return;
+          event.preventDefault();
+        }}
+      >
+        <button type="button" className={toolClass(false)} disabled={!format.bold} onClick={() => applyInline("bold")}>
+          Negrito
+        </button>
+        <button type="button" className={toolClass(false)} disabled={!format.italic} onClick={() => applyInline("italic")}>
+          Itálico
+        </button>
+        <button type="button" className={toolClass(format.heading)} disabled={format.blocked} onClick={applyHeading}>
+          Intertítulo
+        </button>
+        <button type="button" className={toolClass(format.quote)} disabled={format.blocked} onClick={applyQuote}>
+          Citação
+        </button>
+        <button type="button" className={toolClass(format.bullets)} disabled={format.blocked} onClick={() => applyList(false)}>
+          Lista
+        </button>
+        <button type="button" className={toolClass(format.numbers)} disabled={format.blocked} onClick={() => applyList(true)}>
+          Lista numerada
+        </button>
+        <button type="button" className={toolClass(format.linked)} disabled={!format.link} onClick={openLink}>
+          Link
+        </button>
+        <button type="button" className={toolClass(false)} disabled={format.blocked} onClick={applyParagraph}>
+          Parágrafo
+        </button>
+      </div>
+      {linkOpen && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <input
+            value={linkHref}
+            onChange={(event) => setLinkHref(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                applyLink();
+              }
+            }}
+            placeholder="https:// ou caminho do site"
+            className="min-w-[16rem] flex-1 border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-mist/50"
+          />
+          <button
+            type="button"
+            onClick={applyLink}
+            className="inline-flex min-h-11 items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
+          >
+            Aplicar
+          </button>
+          <button
+            type="button"
+            onClick={removeLink}
+            className="inline-flex min-h-11 items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
+          >
+            Remover
+          </button>
+        </div>
+      )}
+      <p className="mt-2 text-xs leading-relaxed text-mist-dim">
+        Selecione o trecho para negrito, itálico ou link. Intertítulo, citação e lista valem para o parágrafo do cursor.
+        A letra, a cor e o espaçamento continuam os da página.
+      </p>
+      <div
+        ref={editorRef}
+        className="body-editor prose-ajoia mt-2 max-h-[70vh] min-h-[22rem] overflow-y-auto border border-white/15 bg-[var(--bg)] px-4 py-3 outline-none focus:border-mist/50"
+        contentEditable
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Texto da matéria"
+        data-placeholder="Escreva o texto. Selecione um trecho para destacar."
+        spellCheck
+        onInput={(event) => {
+          if ((event.nativeEvent as InputEvent).isComposing) return;
+          sync();
+        }}
+        onCompositionEnd={sync}
+        onPaste={onPaste}
+        onKeyDown={(event) => {
+          if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "b" && format.heading) {
+            event.preventDefault();
+          }
+        }}
+        onClick={(event) => {
+          const anchor = (event.target as HTMLElement).closest("a");
+          if (anchor && editorRef.current?.contains(anchor)) event.preventDefault();
+        }}
+        onMouseUp={rememberRange}
+        onKeyUp={rememberRange}
+      />
+      {preview && (
+        <div className="mt-3 border border-white/10 bg-[var(--bg)] px-4 py-4">
+          <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Como fica na página</p>
+          <div className="prose-ajoia mt-3">
+            {previewHtml ? (
+              <ArticleHtml html={previewHtml} />
+            ) : (
+              <p>O texto ainda está vazio.</p>
+            )}
+          </div>
+        </div>
+      )}
       <div className="mt-3 space-y-3 border border-white/10 p-4">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-          No meio do texto
-        </p>
+        <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">No meio do texto</p>
         <ImagePrepNote kind="inline" />
         <p className="text-xs text-mist-dim">
-          A foto ou o vídeo entra onde estiver o cursor. Foto até {IMAGE_MAX_LABEL}.
-          Vídeo enviado até {VIDEO_MAX_LABEL}; um vídeo maior entra pelo link do
-          YouTube. Várias fotos de uma vez ficam sem legenda; para legenda, envie
-          uma por vez.
+          A foto ou o vídeo entra onde estiver o cursor. Foto até {IMAGE_MAX_LABEL}. Vídeo enviado até{" "}
+          {VIDEO_MAX_LABEL}; um vídeo maior entra pelo link do YouTube. Várias fotos de uma vez ficam sem
+          legenda; para legenda, envie uma por vez.
         </p>
         <input
           value={caption}

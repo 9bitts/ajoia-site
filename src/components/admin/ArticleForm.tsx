@@ -22,6 +22,7 @@ import { slugify } from "@/lib/slug";
 import { uploadMedia } from "@/lib/upload-client";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { BodyField } from "@/components/admin/BodyField";
+import { editorPlainText } from "@/lib/article-editor-html";
 import { GalleryFields } from "@/components/admin/GalleryFields";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
@@ -149,7 +150,7 @@ export function ArticleForm({
       setMessage("");
       return;
     }
-    if (form.body.trim().length < 10) {
+    if (editorPlainText(form.body).length < 10) {
       setError("Escreva o texto da matéria antes de salvar.");
       setMessage("");
       return;
