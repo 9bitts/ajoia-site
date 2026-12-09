@@ -1065,6 +1065,104 @@ button.desk-filter {
   }
 }
 
+.format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.65rem;
+}
+
+.format-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.format-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.format-tool:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--line));
+  background: color-mix(in srgb, var(--gold) 10%, var(--surface));
+}
+
+.format-tool[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 18%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+
+.format-tool-bold {
+  font-family: var(--font-sans), sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.format-tool-italic {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+}
+
+.format-tool-link {
+  color: var(--gold);
+  font-family: var(--font-serif), Georgia, serif;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.format-tool-heading {
+  font-family: var(--font-sans), sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.format-tool-quote {
+  box-shadow: inset 3px 0 0 var(--gold);
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+}
+
+.format-tool-quote > span {
+  color: var(--gold);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.format-tool:disabled {
+  opacity: 0.4;
+}
+
+.format-tool-list > span,
+.format-tool-numbers > span {
+  color: var(--gold);
+  font-family: var(--font-sans), sans-serif;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.format-tool-paragraph {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+}
+
 @media (min-width: 1024px) {
   .person-grid-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));

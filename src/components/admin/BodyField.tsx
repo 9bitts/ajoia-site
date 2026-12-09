@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArticleHtml } from "@/components/ArticleHtml";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
@@ -175,12 +175,34 @@ function linesOf(html: string) {
     .filter(Boolean);
 }
 
-const toolClass = (pressed: boolean) =>
-  `inline-flex min-h-11 items-center border px-3 text-[11px] uppercase tracking-[0.14em] disabled:cursor-not-allowed disabled:opacity-40 ${
-    pressed
-      ? "border-[var(--gold)] text-white"
-      : "border-white/20 text-mist hover:text-white"
-  }`;
+function FormatTool({
+  kind,
+  pressed = false,
+  disabled = false,
+  label,
+  onClick,
+  children,
+}: {
+  kind: string;
+  pressed?: boolean;
+  disabled?: boolean;
+  label?: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={`format-tool format-tool-${kind}`}
+      aria-pressed={pressed}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
 
 export function BodyField({
   value,
@@ -521,36 +543,45 @@ export function BodyField({
         </button>
       </div>
       <div
-        className="mt-2 flex flex-wrap gap-2"
+        className="format-bar"
+        role="toolbar"
+        aria-label="Formatação do texto"
         onMouseDown={(event) => {
           if ((event.target as HTMLElement).closest("input")) return;
           event.preventDefault();
         }}
       >
-        <button type="button" className={toolClass(false)} disabled={!format.bold} onClick={() => applyInline("bold")}>
-          Negrito
-        </button>
-        <button type="button" className={toolClass(false)} disabled={!format.italic} onClick={() => applyInline("italic")}>
-          Itálico
-        </button>
-        <button type="button" className={toolClass(format.heading)} disabled={format.blocked} onClick={applyHeading}>
-          Intertítulo
-        </button>
-        <button type="button" className={toolClass(format.quote)} disabled={format.blocked} onClick={applyQuote}>
-          Citação
-        </button>
-        <button type="button" className={toolClass(format.bullets)} disabled={format.blocked} onClick={() => applyList(false)}>
-          Lista
-        </button>
-        <button type="button" className={toolClass(format.numbers)} disabled={format.blocked} onClick={() => applyList(true)}>
-          Lista numerada
-        </button>
-        <button type="button" className={toolClass(format.linked)} disabled={!format.link} onClick={openLink}>
-          Link
-        </button>
-        <button type="button" className={toolClass(false)} disabled={format.blocked} onClick={applyParagraph}>
-          Parágrafo
-        </button>
+        <div className="format-group">
+          <FormatTool kind="bold" disabled={!format.bold} onClick={() => applyInline("bold")}>
+            Negrito
+          </FormatTool>
+          <FormatTool kind="italic" disabled={!format.italic} onClick={() => applyInline("italic")}>
+            Itálico
+          </FormatTool>
+          <FormatTool kind="link" pressed={format.linked} disabled={!format.link} onClick={openLink}>
+            Link
+          </FormatTool>
+        </div>
+        <div className="format-group">
+          <FormatTool kind="heading" pressed={format.heading} disabled={format.blocked} onClick={applyHeading}>
+            Intertítulo
+          </FormatTool>
+          <FormatTool kind="quote" pressed={format.quote} disabled={format.blocked} onClick={applyQuote}>
+            <span aria-hidden="true">“</span>
+            Citação
+          </FormatTool>
+          <FormatTool kind="list" pressed={format.bullets} disabled={format.blocked} onClick={() => applyList(false)}>
+            <span aria-hidden="true">•</span>
+            Lista
+          </FormatTool>
+          <FormatTool kind="numbers" pressed={format.numbers} disabled={format.blocked} label="Lista numerada" onClick={() => applyList(true)}>
+            <span aria-hidden="true">1.</span>
+            Numerada
+          </FormatTool>
+          <FormatTool kind="paragraph" disabled={format.blocked} onClick={applyParagraph}>
+            Parágrafo
+          </FormatTool>
+        </div>
       </div>
       {linkOpen && (
         <div className="mt-2 flex flex-wrap gap-2">
