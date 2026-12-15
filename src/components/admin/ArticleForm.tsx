@@ -19,14 +19,13 @@ import {
   sectionMeta,
 } from "@/lib/sections";
 import { slugify } from "@/lib/slug";
-import { readEmbeddedImageFile } from "@/lib/image-facts";
+import { formatImageBytes, readEmbeddedImageFile } from "@/lib/image-facts";
 import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { BodyField } from "@/components/admin/BodyField";
 import { CoverCrop } from "@/components/admin/CoverCrop";
 import { editorPlainText } from "@/lib/article-editor-html";
 import { GalleryFields } from "@/components/admin/GalleryFields";
-import { ImageFactsNote } from "@/components/admin/ImageFactsNote";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
 import type { GalleryItem } from "@/lib/gallery";
@@ -104,6 +103,7 @@ export function ArticleForm({
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [openingCover, setOpeningCover] = useState(false);
   const [coverFacts, setCoverFacts] = useState<UploadedMedia | null>(null);
+  const [coverSize, setCoverSize] = useState<{ width: number; height: number } | null>(null);
   const coverFactsRef = useRef<UploadedMedia | null>(null);
   const pendingImageText = useRef<Promise<{ caption: string; credit: string }>>(
     Promise.resolve({ caption: "", credit: "" })
@@ -478,6 +478,12 @@ export function ArticleForm({
                   src={form.imageUrl}
                   alt={form.imageAlt || "Prévia da capa"}
                   className="h-full w-full object-cover"
+                  onLoad={(event) => {
+                    const img = event.currentTarget;
+                    if (img.naturalWidth && img.naturalHeight) {
+                      setCoverSize({ width: img.naturalWidth, height: img.naturalHeight });
+                    }
+                  }}
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-sm text-mist-dim">
@@ -523,7 +529,6 @@ export function ArticleForm({
               {uploading && (
                 <p className="text-xs text-mist-dim">Enviando imagem…</p>
               )}
-              <ImageFactsNote facts={coverFacts} />
               {openingCover && (
                 <p className="text-xs text-mist-dim">Abrindo foto…</p>
               )}
@@ -533,6 +538,7 @@ export function ArticleForm({
                   onClick={() => {
                     coverFactsRef.current = null;
                     setCoverFacts(null);
+                    setCoverSize(null);
                     setForm({ ...form, imageUrl: null });
                   }}
                   className="text-xs uppercase tracking-[0.14em] text-mist-dim hover:text-white"
@@ -542,6 +548,17 @@ export function ArticleForm({
               )}
             </div>
           </div>
+          {form.imageUrl && (coverSize || form.imageAlt || coverFacts?.credit) && (
+            <p className="image-facts mt-3 text-sm font-medium">
+              {coverSize ? `${coverSize.width} × ${coverSize.height} px` : "Dados da imagem"}
+              {coverFacts?.bytes ? ` · ${formatImageBytes(coverFacts.bytes)}` : ""}
+              {form.imageAlt ? <span className="mt-1 block font-normal">{form.imageAlt}</span> : null}
+              {coverFacts?.credit &&
+              !form.imageAlt.toLocaleLowerCase("pt-BR").includes(coverFacts.credit.toLocaleLowerCase("pt-BR")) ? (
+                <span className="mt-1 block font-normal">{coverFacts.credit}</span>
+              ) : null}
+            </p>
+          )}
           {coverFile && (
             <CoverCrop
               file={coverFile}

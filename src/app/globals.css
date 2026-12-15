@@ -483,9 +483,14 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   color: var(--mist-dim, #8a8378);
 }
 
-.admin-shell .image-facts,
-.body-editor.prose-ajoia figcaption {
-  color: var(--image-facts, #1d4f91);
+html[data-theme="dark"] .admin-shell .image-facts,
+html[data-theme="dark"] .body-editor.prose-ajoia figcaption {
+  color: #8eb7ff;
+}
+
+html[data-theme="light"] .admin-shell .image-facts,
+html[data-theme="light"] .body-editor.prose-ajoia figcaption {
+  color: #1d4f91;
 }
 
 .prose-ajoia iframe {

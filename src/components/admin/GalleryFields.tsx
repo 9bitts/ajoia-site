@@ -2,8 +2,7 @@
 
 import { useState } from "react";
 import type { GalleryItem } from "@/lib/gallery";
-import { ImageFactsNote } from "@/components/admin/ImageFactsNote";
-import { composeImageCaption } from "@/lib/image-facts";
+import { composeImageCaption, formatImageBytes } from "@/lib/image-facts";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
@@ -19,6 +18,7 @@ export function GalleryFields({
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
   const [facts, setFacts] = useState<Record<string, UploadedMedia>>({});
+  const [sizes, setSizes] = useState<Record<string, { width: number; height: number }>>({});
 
   function update(next: GalleryItem[]) {
     onChange(next);
@@ -114,9 +114,30 @@ export function GalleryFields({
         {items.map((item, index) => (
           <li key={`${item.url}-${index}`} className="flex gap-3 border border-white/10 p-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={item.url} alt="" className="h-16 w-24 object-cover" />
+            <img
+              src={item.url}
+              alt=""
+              className="h-16 w-24 object-cover"
+              onLoad={(event) => {
+                const img = event.currentTarget;
+                if (!img.naturalWidth || !img.naturalHeight) return;
+                setSizes((current) => {
+                  const known = current[item.url];
+                  if (known?.width === img.naturalWidth && known.height === img.naturalHeight) return current;
+                  return { ...current, [item.url]: { width: img.naturalWidth, height: img.naturalHeight } };
+                });
+              }}
+            />
             <div className="min-w-0 flex-1 space-y-2">
-              {facts[item.url] && <ImageFactsNote facts={facts[item.url]} />}
+              {(sizes[item.url] || item.caption || facts[item.url]) && (
+                <p className="image-facts text-sm font-medium">
+                  {sizes[item.url]
+                    ? `${sizes[item.url].width} × ${sizes[item.url].height} px`
+                    : "Dados da imagem"}
+                  {facts[item.url]?.bytes ? ` · ${formatImageBytes(facts[item.url].bytes)}` : ""}
+                  {item.caption ? <span className="mt-1 block font-normal">{item.caption}</span> : null}
+                </p>
+              )}
               <input
                 value={item.caption}
                 onChange={(event) => {
@@ -125,7 +146,7 @@ export function GalleryFields({
                   update(copy);
                 }}
                 placeholder="Legenda"
-                className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none"
+                className="image-facts-field w-full border border-white/15 bg-black/40 px-3 py-2 text-sm outline-none"
               />
               <div className="flex flex-wrap gap-3 text-[11px] uppercase tracking-[0.12em]">
                 <button type="button" onClick={() => move(index, -1)} className="text-mist-dim hover:text-white">

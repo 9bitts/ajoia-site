@@ -107,6 +107,16 @@
   color: var(--text-dim);
 }
 
+html[data-theme="dark"] .admin-shell input.image-facts-field:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="image"]) {
+  color: #8eb7ff;
+  caret-color: #8eb7ff;
+}
+
+html[data-theme="light"] .admin-shell input.image-facts-field:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]):not([type="submit"]):not([type="button"]):not([type="image"]) {
+  color: #1d4f91;
+  caret-color: #1d4f91;
+}
+
 .admin-shell
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .admin-shell textarea:focus,
