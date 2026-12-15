@@ -1,0 +1,192 @@
+export const associateCategories = [
+  { value: "ATIVO", label: "Ativo" },
+  { value: "AFILIADO", label: "Afiliado" },
+  { value: "HONORARIO", label: "Honorário" },
+  { value: "BENEMERITO", label: "Benemérito" },
+] as const;
+
+export type AssociateCategoryValue = (typeof associateCategories)[number]["value"];
+
+export const associateStatuses = ["PENDING", "RECEIVED", "REFUSED"] as const;
+export type AssociateStatusValue = (typeof associateStatuses)[number];
+
+export const maritalStatuses = [
+  "Solteiro(a)",
+  "Casado(a)",
+  "Divorciado(a)",
+  "Viúvo(a)",
+  "União estável",
+] as const;
+
+export const ASSOCIATE_RECEIVED_MESSAGE =
+  "Cadastro recebido. A associação confere os dados antes de concluir o registro. Este formulário não abre conta nem página no site.";
+
+export const ASSOCIATE_CLOSED_MESSAGE =
+  "Este convite não está aberto. Peça um link novo à AJOIA Brasil.";
+
+const categorySet = new Set<string>(associateCategories.map((item) => item.value));
+const maritalSet = new Set<string>(maritalStatuses);
+
+export function associateCategoryLabel(value: string | null | undefined) {
+  return associateCategories.find((item) => item.value === value)?.label || "";
+}
+
+export function associateStatusLabel(value: string) {
+  if (value === "RECEIVED") return "Recebido";
+  if (value === "REFUSED") return "Recusado";
+  return "Aguardando aprovação";
+}
+
+export function inviteIsOpen(invite: { enabled: boolean; expiresAt: Date | null }, now = new Date()) {
+  if (!invite.enabled) return false;
+  if (invite.expiresAt && invite.expiresAt <= now) return false;
+  return true;
+}
+
+export function cpfDigits(value: string) {
+  return value.replace(/\D/g, "");
+}
+
+export function cpfValid(value: string) {
+  const digits = cpfDigits(value);
+  if (digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+  const check = (length: number) => {
+    let sum = 0;
+    for (let index = 0; index < length; index += 1) {
+      sum += Number(digits[index]) * (length + 1 - index);
+    }
+    const mod = (sum * 10) % 11;
+    return mod === 10 ? 0 : mod;
+  };
+  return check(9) === Number(digits[9]) && check(10) === Number(digits[10]);
+}
+
+export function formatCpf(value: string) {
+  const digits = cpfDigits(value);
+  if (digits.length !== 11) return value;
+  return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+}
+
+export function birthDateValue(iso: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const date = new Date(`${iso}T12:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return null;
+  const year = Number(iso.slice(0, 4));
+  if (year < 1900) return null;
+  const today = new Date();
+  const adult = new Date(
+    Date.UTC(today.getUTCFullYear() - 18, today.getUTCMonth(), today.getUTCDate(), 12),
+  );
+  if (date > adult) return null;
+  return date;
+}
+
+function clip(value: FormDataEntryValue | null, max: number) {
+  return String(value || "").trim().slice(0, max);
+}
+
+export type AssociateDraft = {
+  fullName: string;
+  professionalName: string;
+  cpf: string;
+  nationality: string;
+  birthplace: string;
+  maritalStatus: string;
+  birthDate: Date;
+  profession: string;
+  professionalRegistry: string;
+  registryEntity: string;
+  address: string;
+  parentage: string;
+  email: string;
+  bio: string;
+  outlets: string;
+  socialProfiles: string;
+  activeOutlets: string;
+};
+
+export function parseAssociateFields(form: FormData): { data: AssociateDraft } | { error: string } {
+  if (clip(form.get("website"), 200)) {
+    return { error: "honeypot" };
+  }
+
+  const fullName = clip(form.get("fullName"), 160);
+  const professionalName = clip(form.get("professionalName"), 160);
+  const cpf = cpfDigits(clip(form.get("cpf"), 20));
+  const nationality = clip(form.get("nationality"), 80);
+  const birthplace = clip(form.get("birthplace"), 120);
+  const maritalStatus = clip(form.get("maritalStatus"), 40);
+  const profession = clip(form.get("profession"), 120);
+  const professionalRegistry = clip(form.get("professionalRegistry"), 80);
+  const registryEntity = clip(form.get("registryEntity"), 120);
+  const address = clip(form.get("address"), 400);
+  const parentage = clip(form.get("parentage"), 200);
+  const email = clip(form.get("email"), 180).toLowerCase();
+  const bio = clip(form.get("bio"), 250);
+  const outlets = clip(form.get("outlets"), 1000);
+  const socialProfiles = clip(form.get("socialProfiles"), 1000);
+  const activeOutlets = clip(form.get("activeOutlets"), 1000);
+  const birthDate = birthDateValue(clip(form.get("birthDate"), 10));
+
+  if (fullName.length < 5) return { error: "Informe o nome completo." };
+  if (professionalName.length < 2) return { error: "Informe o nome profissional." };
+  if (!cpfValid(cpf)) return { error: "Informe um CPF válido." };
+  if (nationality.length < 2) return { error: "Informe a nacionalidade." };
+  if (birthplace.length < 2) return { error: "Informe a naturalidade." };
+  if (!maritalSet.has(maritalStatus)) return { error: "Escolha o estado civil." };
+  if (!birthDate) return { error: "Informe a data de nascimento. O associado precisa ter 18 anos." };
+  if (profession.length < 2) return { error: "Informe a profissão." };
+  if (professionalRegistry && !registryEntity) {
+    return { error: "Informe a entidade do registro profissional." };
+  }
+  if (registryEntity && !professionalRegistry) {
+    return { error: "Informe o número do registro profissional." };
+  }
+  if (address.length < 8) return { error: "Informe o endereço completo." };
+  if (parentage.length < 5) return { error: "Informe a filiação." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Informe um e-mail válido." };
+  if (bio.length < 10) return { error: "A minibio precisa ter pelo menos 10 caracteres." };
+  if (bio.length > 250) return { error: "A minibio pode ter no máximo 250 caracteres." };
+  if (outlets.length < 2) return { error: "Informe os veículos e as mídias. Se não houver, escreva isso." };
+  if (socialProfiles.length < 2) {
+    return { error: "Informe as redes sociais. Se não houver, escreva isso." };
+  }
+
+  return {
+    data: {
+      fullName,
+      professionalName,
+      cpf,
+      nationality,
+      birthplace,
+      maritalStatus,
+      birthDate,
+      profession,
+      professionalRegistry,
+      registryEntity,
+      address,
+      parentage,
+      email,
+      bio,
+      outlets,
+      socialProfiles,
+      activeOutlets,
+    },
+  };
+}
+
+export function parseAssociateReview(input: {
+  category?: string;
+  registrationNumber?: string;
+  refusalNote?: string;
+}) {
+  const category = String(input.category || "").trim();
+  const registrationNumber = String(input.registrationNumber || "").trim().slice(0, 40);
+  const refusalNote = String(input.refusalNote || "").trim().slice(0, 500);
+  if (category && !categorySet.has(category)) return { error: "Escolha a categoria." };
+  return {
+    category: (category || null) as AssociateCategoryValue | null,
+    registrationNumber,
+    refusalNote,
+  };
+}

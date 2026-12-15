@@ -576,3 +576,64 @@ model PushSubscription {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+enum AssociateStatus {
+  PENDING
+  RECEIVED
+  REFUSED
+}
+
+enum AssociateCategory {
+  ATIVO
+  AFILIADO
+  HONORARIO
+  BENEMERITO
+}
+
+/** Link que a associação envia. Vários associados podem usar o mesmo endereço. */
+model AssociateInvite {
+  id           String                 @id @default(cuid())
+  token        String                 @unique
+  label        String                 @default("")
+  enabled      Boolean                @default(true)
+  expiresAt    DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  applications AssociateApplication[]
+}
+
+/** Ficha interna de filiação. Não cria conta de colunista nem página pública. */
+model AssociateApplication {
+  id                   String              @id @default(cuid())
+  inviteId             String
+  invite               AssociateInvite     @relation(fields: [inviteId], references: [id], onDelete: Restrict)
+  status               AssociateStatus     @default(PENDING)
+  fullName             String
+  professionalName     String
+  cpf                  String              @unique
+  nationality          String
+  birthplace           String
+  maritalStatus        String
+  birthDate            DateTime
+  profession           String
+  professionalRegistry String              @default("")
+  registryEntity       String              @default("")
+  address              String
+  parentage            String
+  email                String              @unique
+  bio                  String
+  outlets              String
+  socialProfiles       String
+  activeOutlets        String              @default("")
+  photoCardKey         String
+  photoColumnKey       String
+  identityDocumentKey  String
+  registryDocumentKey  String              @default("")
+  category             AssociateCategory?
+  registrationNumber   String              @default("")
+  refusalNote          String              @default("")
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}

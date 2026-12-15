@@ -28,6 +28,13 @@ export default function PrivacyPage() {
           existe para publicar. A senha não é guardada em claro.
         </p>
         <p>
+          Cadastro de associado: nome completo, nome profissional, CPF, nacionalidade, naturalidade,
+          estado civil, data de nascimento, profissão, registro profissional, endereço, filiação,
+          e-mail, minibio, fotos e cópia de documento. A associação usa esses dados para o registro
+          interno e a carteira. Eles não entram no site nem viram página de colunista. Quem vê a
+          ficha é a diretoria, na área restrita.
+        </p>
+        <p>
           Contato: nome, e-mail, assunto e mensagem, para responder o leitor. Essas mensagens ficam
           até 12 meses e depois são apagadas.
         </p>

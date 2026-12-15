@@ -41,6 +41,7 @@ export async function AdminNav() {
     groups.push({
       label: "Administração",
       links: [
+        { href: "/admin/associados", label: "Associados", match: "prefix" },
         { href: "/admin/usuarios", label: "Contas", match: "prefix" },
         { href: "/admin/mensagens", label: "Caixa", match: "prefix" },
         { href: "/admin/newsletter", label: "Newsletter", match: "prefix" },
