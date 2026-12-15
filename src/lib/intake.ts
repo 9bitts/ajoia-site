@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import {
   clipCaption,
   decodeEntities,
+  INTAKE_SOURCE_NOTE,
   isFooterLine,
   plainText,
   sectionFromCategories,
@@ -187,10 +188,7 @@ function articleFromHtml(html: string) {
     const line = plainText(block);
     if (!line || isFooterLine(line)) continue;
     const styledLead = /^<p\b/i.test(block) && /<(em|span)\b/i.test(block) && !dek && !paragraphs.length;
-    if (styledLead && line.length >= 40 && line.length <= 320) {
-      dek = line;
-      continue;
-    }
+    if (styledLead && line.length >= 40 && line.length <= 320) dek = line;
     paragraphs.push(line);
   }
 
@@ -213,7 +211,7 @@ async function importPost(input: {
   const html = input.post.content?.rendered || "";
   const parsed = articleFromHtml(html);
   const sourceUrl = input.post.link;
-  const credit = `A matéria original se encontra no link: ${sourceUrl}`;
+  const credit = `${INTAKE_SOURCE_NOTE} ${sourceUrl}`;
   const paragraphs = [...parsed.paragraphs, credit];
   const body = paragraphs.join("\n\n").trim();
   if (body.length < 10) return "skipped" as const;
@@ -281,7 +279,7 @@ async function importPost(input: {
       data: {
         title: title.slice(0, 300),
         dek: parsed.dek.slice(0, 2000),
-        showDek: parsed.dek.length >= 40,
+        showDek: false,
         body,
         section,
         status: "PENDING",

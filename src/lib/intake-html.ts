@@ -67,6 +67,33 @@ export function sectionFromCategories(slugs: string[]): SectionSlug {
   return "tema-livre";
 }
 
+export const INTAKE_SOURCE_NOTE = "A matéria original se encontra no link:";
+
+export function isCollectedArticle(body: string) {
+  return body.includes(INTAKE_SOURCE_NOTE);
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** A linha-fina da coleta volta ao texto. Na página ela não é subtítulo. */
+export function collectedArticleBody(body: string, dek: string) {
+  if (!isCollectedArticle(body)) return body;
+  const lead = dek.replace(/\s+/g, " ").trim();
+  if (lead.length < 40) return body;
+  const plain = body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  if (plain.includes(lead.slice(0, 48))) return body;
+  if (/<(p|h2|ul|ol|figure|blockquote)\b/i.test(body)) {
+    return `<p>${escapeHtml(lead)}</p>\n${body}`;
+  }
+  return `${lead}\n\n${body}`;
+}
+
 export function clipCaption(value: string) {
   const text = value.replace(/\s+/g, " ").trim();
   if (text.length <= 300) return text;

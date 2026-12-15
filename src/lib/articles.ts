@@ -7,6 +7,7 @@ import {
   sanitizeArticleHtml,
 } from "@/lib/article-html";
 import { prisma } from "@/lib/db";
+import { collectedArticleBody, isCollectedArticle } from "@/lib/intake-html";
 import { getSectionImage } from "@/lib/images";
 import {
   isSectionSlug,
@@ -68,16 +69,17 @@ export function mapArticle(article: ArticleWithAuthor): PublicArticle {
   const section = isSectionSlug(article.section)
     ? article.section
     : ("tema-livre" as SectionSlug);
+  const body = collectedArticleBody(article.body, article.dek);
   return {
     id: article.id,
     slug: article.slug,
     title: article.title,
-    dek: presentableDek(article.dek, article.body),
-    subtitle: article.showDek ? article.dek.replace(/\s+/g, " ").trim() : "",
-    html: sanitizeArticleHtml(
-      normalizeArticleHtml(article.body),
-      article.title
-    ),
+    dek: presentableDek(article.dek, body),
+    subtitle:
+      isCollectedArticle(article.body) || !article.showDek
+        ? ""
+        : article.dek.replace(/\s+/g, " ").trim(),
+    html: sanitizeArticleHtml(normalizeArticleHtml(body), article.title),
     body: [],
     section,
     authorSlug: article.author.slug,

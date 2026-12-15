@@ -8,6 +8,7 @@ import { prisma } from "@/lib/db";
 import { networkLabels } from "@/lib/desk";
 import { sectionDefaultsToOpinion } from "@/lib/sections";
 import { parseGalleryJson } from "@/lib/gallery";
+import { collectedArticleBody, isCollectedArticle } from "@/lib/intake-html";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -92,8 +93,8 @@ export default async function EditArticlePage({ params }: Props) {
           initial={{
             title: source.title,
             dek: source.dek,
-            showDek: source.showDek,
-            body: source.body,
+            showDek: isCollectedArticle(source.body) ? false : source.showDek,
+            body: collectedArticleBody(source.body, source.dek),
             section: source.section,
             status: article.status,
             featured: article.featured,
