@@ -8,7 +8,11 @@ const KEY = /^[a-zA-Z0-9._-]+$/;
 export type AssociateFileSlot = "carteira" | "coluna" | "documento" | "registro";
 
 export function associateFileDir() {
-  return process.env.ASSOCIATE_PRIVATE_DIR || path.join(process.cwd(), "data", "associados");
+  const explicit = process.env.ASSOCIATE_PRIVATE_DIR?.trim();
+  if (explicit) return explicit;
+  const uploads = process.env.UPLOAD_DIR?.trim();
+  if (uploads) return path.join(path.dirname(uploads), "associados");
+  return path.join(process.cwd(), "data", "associados");
 }
 
 function safeKey(key: string) {

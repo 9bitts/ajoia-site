@@ -121,17 +121,14 @@ export default async function AssociateDossierPage({
               <h2 className="font-display text-2xl text-white">Documentos</h2>
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 {item.documents.map((doc) => (
-                  <a key={doc.id} href={docFile(doc.id)} target="_blank" rel="noreferrer">
-                    <figure>
-                      <img
-                        src={docFile(doc.id)}
-                        alt={doc.label}
-                        className="max-h-80 w-full border border-white/10 bg-black/20 object-contain"
-                      />
-                      <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
-                        {doc.label}
-                      </figcaption>
-                    </figure>
+                  <a
+                    key={doc.id}
+                    href={docFile(doc.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex min-h-24 items-center justify-center border border-white/15 px-4 py-6 text-sm text-gold hover:border-gold/60 hover:text-white"
+                  >
+                    Ver documento
                   </a>
                 ))}
               </div>

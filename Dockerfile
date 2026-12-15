@@ -37,6 +37,7 @@ RUN chmod +x /entrypoint.sh
 EXPOSE 3000
 ENV HOSTNAME=0.0.0.0
 ENV UPLOAD_DIR=/data/uploads
+ENV ASSOCIATE_PRIVATE_DIR=/data/associados
 
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["sh", "-c", "npx prisma db push --skip-generate --accept-data-loss && node scripts/link-columnist-photos.js && npm run start -- -p ${PORT:-3000}"]
