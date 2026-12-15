@@ -255,7 +255,7 @@ export function AssociateFiles({
         {documents.map((doc) => (
           <div key={doc.id} className="flex items-center justify-between gap-3 border border-white/15 px-4 py-4">
             <a href={docFile(doc.id)} target="_blank" rel="noreferrer" className="text-sm text-gold hover:text-white">
-              Ver documento
+              Ver {doc.label || "documento"}
             </a>
             <button
               type="button"

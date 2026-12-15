@@ -42,6 +42,12 @@ function listHref(categoria: string, status: string, extra: Record<string, strin
   return text ? `/admin/associados?${text}` : "/admin/associados";
 }
 
+function chipClass(current: boolean) {
+  return current
+    ? "border border-gold bg-gold/20 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-[var(--text)]"
+    : "border border-[var(--line-strong)] px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-mist-muted hover:border-gold/60 hover:text-[var(--text)]";
+}
+
 export default async function AssociatesAdminPage({
   searchParams,
 }: {
@@ -77,7 +83,7 @@ export default async function AssociatesAdminPage({
   const marca = ["falecido", "cancelado", "licenciado"].includes(query.marca || "") ? query.marca || "" : "";
   const extra = { q, lacuna: lacuna ? "1" : "", coluna, marca };
 
-  const [invites, applications, waiting, columnistsWithoutFile] = await Promise.all([
+  const [invites, applications, waiting, columnistsWithoutFile, grouped] = await Promise.all([
     prisma.associateInvite.findMany({
       orderBy: { createdAt: "desc" },
       include: { _count: { select: { applications: true } } },
@@ -98,7 +104,32 @@ export default async function AssociatesAdminPage({
       orderBy: { name: "asc" },
       select: { id: true, name: true, slug: true, email: true },
     }),
+    prisma.associateApplication.groupBy({
+      by: ["category"],
+      _count: { _all: true },
+    }),
   ]);
+
+  const categoryCounts = new Map<string, number>();
+  let totalFichas = 0;
+  for (const row of grouped) {
+    totalFichas += row._count._all;
+    if (row.category) categoryCounts.set(row.category, row._count._all);
+  }
+  const categoryLabel = rosterFilters.find((item) => item.value === categoria)?.label || "";
+  const categoryTotal = categoria ? categoryCounts.get(categoria) || 0 : totalFichas;
+  const narrowed = Boolean(status || lacuna || coluna || marca || q);
+  const recorte = [
+    categoryLabel,
+    status ? statusFilters.find((item) => item.value === status)?.label || "" : "",
+    lacuna ? "Incompletas" : "",
+    coluna === "sim" ? "Colunistas" : "",
+    coluna === "nao" ? "Sem coluna" : "",
+    marca === "falecido" ? "Falecidos" : "",
+    marca === "cancelado" ? "Cancelados" : "",
+    marca === "licenciado" ? "Licenciados" : "",
+    q ? `Busca “${q}”` : "",
+  ].filter(Boolean);
 
   const rows = applications
     .map((item) => {
@@ -215,17 +246,14 @@ export default async function AssociatesAdminPage({
         <div className="mt-4 flex flex-wrap gap-2">
           {rosterFilters.map((item) => {
             const current = categoria === item.value;
+            const count = item.value ? categoryCounts.get(item.value) || 0 : totalFichas;
             return (
               <Link
                 key={item.value || "todos"}
-                href={listHref(item.value, status, extra)}
-                className={
-                  current
-                    ? "border border-gold/70 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white"
-                    : "border border-white/15 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-mist-muted hover:text-white"
-                }
+                href={listHref(item.value, "", q ? { q } : {})}
+                className={chipClass(current)}
               >
-                {item.label}
+                {item.label} · {count}
               </Link>
             );
           })}
@@ -237,11 +265,7 @@ export default async function AssociatesAdminPage({
               <Link
                 key={item.value || "situacao"}
                 href={listHref(categoria, item.value, extra)}
-                className={
-                  current
-                    ? "border border-white/40 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white"
-                    : "border border-white/10 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim hover:text-white"
-                }
+                className={chipClass(current)}
               >
                 {item.label}
               </Link>
@@ -259,16 +283,11 @@ export default async function AssociatesAdminPage({
           ].map(([key, value, label]) => {
             const current = extra[key as keyof typeof extra] === value;
             const next = { ...extra, [key]: current ? "" : value };
-            if (key === "coluna") next.coluna = current ? "" : value;
             return (
               <Link
                 key={`${key}-${value}`}
                 href={listHref(categoria, status, next)}
-                className={
-                  current
-                    ? "border border-white/40 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white"
-                    : "border border-white/10 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim hover:text-white"
-                }
+                className={chipClass(current)}
               >
                 {label}
               </Link>
@@ -276,7 +295,20 @@ export default async function AssociatesAdminPage({
           })}
         </div>
         {rows.length === 0 ? (
-          <p className="mt-6 text-sm text-mist-muted">Nenhuma ficha com esse filtro.</p>
+          <div className="mt-6 space-y-2">
+            <p className="text-sm text-mist-muted">
+              {categoria && categoryTotal > 0
+                ? `${categoryLabel}: ${categoryTotal} fichas. Este recorte não mostra nenhuma${recorte.length > 1 ? ` (${recorte.filter((label) => label !== categoryLabel).join(" · ")})` : ""}.`
+                : recorte.length
+                  ? `Nenhuma ficha com ${recorte.join(" · ")}.`
+                  : "Nenhuma ficha com esse filtro."}
+            </p>
+            {narrowed ? (
+              <Link href={listHref(categoria, "", {})} className="inline-block text-sm text-gold">
+                {categoria ? `Mostrar ${categoryLabel.toLowerCase()}` : "Limpar filtros"}
+              </Link>
+            ) : null}
+          </div>
         ) : (
           <ul className="mt-6 space-y-3">
             {rows.map((item) => (
