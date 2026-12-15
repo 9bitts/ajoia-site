@@ -15,6 +15,25 @@ export function formatImageBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
+/** Legenda visível abaixo da foto. O título da matéria não se repete. */
+export function visibleImageCaption(alt: string, title = "") {
+  const text = alt.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const headline = title.replace(/\s+/g, " ").trim();
+  if (headline && text.localeCompare(headline, "pt-BR", { sensitivity: "base" }) === 0) {
+    return "";
+  }
+  return text;
+}
+
+/** A legenda do arquivo entra quando o campo ainda está vazio ou só repete o título. */
+export function captionForCover(current: string, title: string, incoming: string) {
+  const next = incoming.replace(/\s+/g, " ").trim().slice(0, 300);
+  const kept = current.replace(/\s+/g, " ").trim().slice(0, 300);
+  if (next && !visibleImageCaption(kept, title)) return next;
+  return kept || next;
+}
+
 export function composeImageCaption(
   typed: string,
   facts: { caption?: string; credit?: string }

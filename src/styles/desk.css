@@ -1075,6 +1075,132 @@ button.desk-filter {
   }
 }
 
+.preview-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.05rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #f0d48a 0%, #c6a35a 48%, #9a7a3a 100%);
+  color: #1c1408;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  box-shadow: 0 8px 22px rgba(154, 122, 58, 0.32);
+}
+
+.preview-launch:hover {
+  filter: brightness(1.06);
+}
+
+.preview-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.preview-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding: 0.5rem 1rem;
+  padding-top: calc(0.5rem + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.preview-sheet-bar p {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+.preview-sheet-close {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.preview-sheet-close:hover {
+  border-color: var(--gold);
+}
+
+.preview-sheet-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.75rem 1rem 3rem;
+}
+
+.preview-sheet-article {
+  width: min(100%, 46rem);
+  margin: 0 auto;
+}
+
+.preview-sheet-title {
+  margin: 0;
+  font-family: var(--font-display), serif;
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  font-weight: 520;
+  line-height: 1.08;
+  color: var(--text);
+}
+
+.preview-sheet-dek {
+  margin: 1.15rem 0 0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.15rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+}
+
+.preview-sheet-cover {
+  margin-top: 1.75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--bg-soft);
+  aspect-ratio: 3 / 2;
+}
+
+.preview-sheet-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-sheet-caption {
+  margin: 0.55rem 0 0;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--text-dim);
+}
+
+.preview-sheet-article .prose-ajoia {
+  margin-top: 2rem;
+}
+
 .format-bar {
   display: flex;
   flex-wrap: wrap;

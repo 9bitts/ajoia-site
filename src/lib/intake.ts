@@ -27,7 +27,11 @@ type WpPost = {
   _embedded?: {
     author?: WpUser[];
     "wp:term"?: WpTerm[][];
-    "wp:featuredmedia"?: { source_url?: string; alt_text?: string }[];
+    "wp:featuredmedia"?: {
+      source_url?: string;
+      alt_text?: string;
+      caption?: { rendered?: string };
+    }[];
   };
 };
 
@@ -216,16 +220,17 @@ async function importPost(input: {
   const body = paragraphs.join("\n\n").trim();
   if (body.length < 10) return "skipped" as const;
 
-  const featured = input.post._embedded?.["wp:featuredmedia"]?.[0]?.source_url || "";
+  const media = input.post._embedded?.["wp:featuredmedia"]?.[0];
+  const featured = media?.source_url || "";
   const seen = new Set<string>();
   let imageUrl: string | null = null;
   let imageAlt = title.slice(0, 300);
   if (featured) {
     seen.add(uploadPath(featured));
     imageUrl = (await storeRemoteImage(featured)) || null;
-    imageAlt =
-      plainText(input.post._embedded?.["wp:featuredmedia"]?.[0]?.alt_text || "") ||
-      title.slice(0, 300);
+    const caption = plainText(media?.caption?.rendered || "");
+    const alt = plainText(media?.alt_text || "");
+    imageAlt = (caption || alt || title).slice(0, 300);
   }
 
   const gallery: { url: string; caption: string }[] = [];

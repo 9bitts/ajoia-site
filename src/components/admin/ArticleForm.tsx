@@ -19,7 +19,13 @@ import {
   sectionMeta,
 } from "@/lib/sections";
 import { slugify } from "@/lib/slug";
-import { formatImageBytes, readEmbeddedImageFile } from "@/lib/image-facts";
+import {
+  captionForCover,
+  composeImageCaption,
+  formatImageBytes,
+  readEmbeddedImageFile,
+  visibleImageCaption,
+} from "@/lib/image-facts";
 import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { BodyField } from "@/components/admin/BodyField";
@@ -127,10 +133,11 @@ export function ArticleForm({
       const facts = { ...uploaded, caption, credit };
       coverFactsRef.current = facts;
       setCoverFacts(facts);
+      const line = composeImageCaption("", { caption, credit });
       setForm((f) => ({
         ...f,
         imageUrl: uploaded.url,
-        imageAlt: f.imageAlt.trim() || caption || credit || f.imageAlt,
+        imageAlt: captionForCover(f.imageAlt, f.title, line),
       }));
       setCoverFile(null);
     } catch (e) {
@@ -187,7 +194,7 @@ export function ArticleForm({
     setForm((f) => ({
       ...f,
       imageUrl: asset.url,
-      imageAlt: f.imageAlt.trim() || asset.alt || "",
+      imageAlt: captionForCover(f.imageAlt, f.title, asset.alt || ""),
     }));
     setCoverLibrary(false);
   }
@@ -461,6 +468,10 @@ export function ArticleForm({
         <BodyField
           value={form.body}
           onChange={(body) => setForm({ ...form, body })}
+          title={form.title}
+          dek={form.showDek ? form.dek : ""}
+          imageUrl={form.imageUrl}
+          imageAlt={form.imageAlt}
         />
 
         <div>
@@ -471,26 +482,33 @@ export function ArticleForm({
             <ImagePrepNote kind="cover" />
           </div>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-start">
-            <div className="relative aspect-[16/10] w-full max-w-md overflow-hidden border border-white/10 bg-ink-soft">
-              {form.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={form.imageUrl}
-                  alt={form.imageAlt || "Prévia da capa"}
-                  className="h-full w-full object-cover"
-                  onLoad={(event) => {
-                    const img = event.currentTarget;
-                    if (img.naturalWidth && img.naturalHeight) {
-                      setCoverSize({ width: img.naturalWidth, height: img.naturalHeight });
-                    }
-                  }}
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-mist-dim">
-                  Sem imagem
-                </div>
-              )}
-            </div>
+            <figure className="w-full max-w-md">
+              <div className="relative aspect-[16/10] overflow-hidden border border-white/10 bg-ink-soft">
+                {form.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={form.imageUrl}
+                    alt={form.imageAlt || "Prévia da capa"}
+                    className="h-full w-full object-cover"
+                    onLoad={(event) => {
+                      const img = event.currentTarget;
+                      if (img.naturalWidth && img.naturalHeight) {
+                        setCoverSize({ width: img.naturalWidth, height: img.naturalHeight });
+                      }
+                    }}
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-mist-dim">
+                    Sem imagem
+                  </div>
+                )}
+              </div>
+              {visibleImageCaption(form.imageAlt, form.title) ? (
+                <figcaption className="image-facts mt-2 text-[0.78rem] font-normal leading-snug">
+                  {visibleImageCaption(form.imageAlt, form.title)}
+                </figcaption>
+              ) : null}
+            </figure>
             <div className="space-y-3">
               <div className="flex flex-wrap gap-3">
                 <label className={`inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white ${uploading || openingCover ? "pointer-events-none opacity-50" : ""}`}>
@@ -602,8 +620,8 @@ export function ArticleForm({
             className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
           />
           <p className="mt-2 text-xs text-mist-dim">
-            Obrigatória para publicar, junto com a foto. É o texto que descreve
-            a imagem para quem não a vê.
+            Obrigatória para publicar, junto com a foto. Aparece em fonte pequena
+            abaixo da capa. Se o texto for igual ao título, não se repete.
           </p>
         </label>
 

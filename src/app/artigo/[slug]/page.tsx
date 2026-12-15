@@ -21,6 +21,7 @@ import {
   getMoreArticles,
 } from "@/lib/articles";
 import { formatDateTimeLong, readingTimeLabel, saoPauloDay } from "@/lib/format";
+import { visibleImageCaption } from "@/lib/image-facts";
 import { findRedirectTarget } from "@/lib/redirects";
 import { absoluteUrl } from "@/lib/site-url";
 import { articleJsonLd, articleMetadata } from "@/lib/seo";
@@ -55,6 +56,7 @@ export default async function ArticlePage({ params }: Props) {
   const relatedItems = related.filter((item) => item.slug !== article.slug);
   const section = sectionMeta[article.section];
   const image = article.image;
+  const coverCaption = visibleImageCaption(article.imageAlt, article.title);
   const publishedDay = saoPauloDay(article.publishedAt);
   const updatedDay = saoPauloDay(article.updatedAt);
   const shareUrl = absoluteUrl(`/artigo/${article.slug}`);
@@ -118,18 +120,25 @@ export default async function ArticlePage({ params }: Props) {
             </div>
           </header>
 
-          <div className="relative mt-8 aspect-[3/2] overflow-hidden rounded-2xl bg-[var(--bg-soft)] sm:aspect-[16/8]">
-            {image && (
-              <Image
-                src={image}
-                alt={article.imageAlt || article.title}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 66vw"
-                className="object-cover"
-              />
-            )}
-          </div>
+          <figure className="mt-8">
+            <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-[var(--bg-soft)] sm:aspect-[16/8]">
+              {image && (
+                <Image
+                  src={image}
+                  alt={article.imageAlt || article.title}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  className="object-cover"
+                />
+              )}
+            </div>
+            {coverCaption ? (
+              <figcaption className="mt-2 font-sans text-[0.78rem] font-normal leading-[1.45] text-mist-dim">
+                {coverCaption}
+              </figcaption>
+            ) : null}
+          </figure>
 
           {sidebarAds[0] && (
             <div className="mt-8 lg:hidden">

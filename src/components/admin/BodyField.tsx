@@ -13,7 +13,7 @@ import {
   toEditorHtml,
 } from "@/lib/article-editor-html";
 import { IMAGE_MAX_LABEL, VIDEO_MAX_LABEL, fileTooLargeMessage } from "@/lib/upload-limits";
-import { composeImageCaption } from "@/lib/image-facts";
+import { composeImageCaption, visibleImageCaption } from "@/lib/image-facts";
 import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 
@@ -209,9 +209,17 @@ function FormatTool({
 export function BodyField({
   value,
   onChange,
+  title = "",
+  dek = "",
+  imageUrl = null,
+  imageAlt = "",
 }: {
   value: string;
   onChange: (value: string) => void;
+  title?: string;
+  dek?: string;
+  imageUrl?: string | null;
+  imageAlt?: string;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -232,6 +240,20 @@ export function BodyField({
     () => (preview ? sanitizeArticleHtml(normalizeArticleHtml(value)) : ""),
     [preview, value]
   );
+
+  useEffect(() => {
+    if (!preview) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") setPreview(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [preview]);
 
   useEffect(() => {
     const editor = editorRef.current;
@@ -547,10 +569,10 @@ export function BodyField({
         <button
           type="button"
           onMouseDown={(event) => event.preventDefault()}
-          onClick={() => setPreview((open) => !open)}
-          className="text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white"
+          onClick={() => setPreview(true)}
+          className="preview-launch"
         >
-          {preview ? "Fechar prévia" : "Ver como fica"}
+          Ver como fica
         </button>
       </div>
       <div
@@ -656,14 +678,38 @@ export function BodyField({
         onKeyUp={rememberRange}
       />
       {preview && (
-        <div className="mt-3 border border-white/10 bg-[var(--bg)] px-4 py-4">
-          <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Como fica na página</p>
-          <div className="prose-ajoia mt-3">
-            {previewHtml ? (
-              <ArticleHtml html={previewHtml} />
-            ) : (
-              <p>O texto ainda está vazio.</p>
-            )}
+        <div className="preview-sheet" role="dialog" aria-modal="true" aria-labelledby="preview-sheet-title">
+          <div className="preview-sheet-bar">
+            <p id="preview-sheet-title">Como fica no site</p>
+            <button type="button" onClick={() => setPreview(false)} className="preview-sheet-close">
+              Fechar
+            </button>
+          </div>
+          <div className="preview-sheet-scroll">
+            <article className="preview-sheet-article">
+              {title.trim() && <h1 className="preview-sheet-title">{title.trim()}</h1>}
+              {dek.trim() && <p className="preview-sheet-dek">{dek.trim()}</p>}
+              {imageUrl && (
+                <figure>
+                  <div className="preview-sheet-cover">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={imageUrl} alt={imageAlt || title || "Capa da matéria"} />
+                  </div>
+                  {visibleImageCaption(imageAlt, title) ? (
+                    <figcaption className="preview-sheet-caption">
+                      {visibleImageCaption(imageAlt, title)}
+                    </figcaption>
+                  ) : null}
+                </figure>
+              )}
+              <div className="prose-ajoia">
+                {previewHtml ? (
+                  <ArticleHtml html={previewHtml} />
+                ) : (
+                  <p>O texto ainda está vazio.</p>
+                )}
+              </div>
+            </article>
           </div>
         </div>
       )}
