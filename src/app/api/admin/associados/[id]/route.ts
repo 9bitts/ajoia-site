@@ -79,16 +79,18 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       detail: existing.professionalName,
       ip: clientIp(req),
     });
-    await sendPortalMail({
-      to: existing.email,
-      subject: "Cadastro de associado — Ajoia Brasil",
-      text: [
-        `Olá, ${existing.professionalName}.`,
-        "",
-        "A AJOIA Brasil não concluiu este cadastro de associado.",
-        `Se quiser tratar do pedido, escreva para ${siteConfig.email}.`,
-      ].join("\n"),
-    });
+    if (existing.email) {
+      await sendPortalMail({
+        to: existing.email,
+        subject: "Cadastro de associado — Ajoia Brasil",
+        text: [
+          `Olá, ${existing.professionalName}.`,
+          "",
+          "A AJOIA Brasil não concluiu este cadastro de associado.",
+          `Se quiser tratar do pedido, escreva para ${siteConfig.email}.`,
+        ].join("\n"),
+      });
+    }
     return NextResponse.json({ ok: true });
   }
 
@@ -124,7 +126,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     ip: clientIp(req),
   });
 
-  if (received && review.category) {
+  if (received && review.category && existing.email) {
     await sendPortalMail({
       to: existing.email,
       subject: "Associado recebido — Ajoia Brasil",

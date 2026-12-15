@@ -16,8 +16,8 @@ import { formatDate } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
-function textBlock(label: string, value: string) {
-  if (!value.trim()) return null;
+function textBlock(label: string, value: string | null) {
+  if (!value?.trim()) return null;
   return (
     <div>
       <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">{label}</p>
