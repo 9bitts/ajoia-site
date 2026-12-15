@@ -31,10 +31,13 @@ function dayLabel(date: Date | null) {
   }).format(date);
 }
 
-function listHref(categoria: string, status: string) {
+function listHref(categoria: string, status: string, extra: Record<string, string> = {}) {
   const query = new URLSearchParams();
   if (categoria) query.set("categoria", categoria);
   if (status) query.set("status", status);
+  for (const [key, value] of Object.entries(extra)) {
+    if (value) query.set(key, value);
+  }
   const text = query.toString();
   return text ? `/admin/associados?${text}` : "/admin/associados";
 }
@@ -42,7 +45,7 @@ function listHref(categoria: string, status: string) {
 export default async function AssociatesAdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; categoria?: string }>;
+  searchParams: Promise<{ status?: string; categoria?: string; q?: string; lacuna?: string; coluna?: string; marca?: string }>;
 }) {
   const session = await auth();
   if (!session?.user) return null;
@@ -68,8 +71,13 @@ export default async function AssociatesAdminPage({
   const categoria = rosterFilters.some((item) => item.value === query.categoria && item.value)
     ? query.categoria || ""
     : "";
+  const q = (query.q || "").trim();
+  const lacuna = query.lacuna === "1";
+  const coluna = query.coluna === "sim" || query.coluna === "nao" ? query.coluna : "";
+  const marca = ["falecido", "cancelado", "licenciado"].includes(query.marca || "") ? query.marca || "" : "";
+  const extra = { q, lacuna: lacuna ? "1" : "", coluna, marca };
 
-  const [invites, applications, waiting] = await Promise.all([
+  const [invites, applications, waiting, columnistsWithoutFile] = await Promise.all([
     prisma.associateInvite.findMany({
       orderBy: { createdAt: "desc" },
       include: { _count: { select: { applications: true } } },
@@ -79,9 +87,17 @@ export default async function AssociatesAdminPage({
         ...(status ? { status } : {}),
         ...(categoria ? { category: categoria as "FUNDADOR" | "ATIVO" | "AFILIADO" | "HONORARIO" | "BENEMERITO" } : {}),
       },
-      include: { _count: { select: { documents: true } } },
+      include: {
+        _count: { select: { documents: true } },
+        user: { select: { id: true, active: true } },
+      },
     }),
     prisma.associateApplication.count({ where: { status: "PENDING" } }),
+    prisma.user.findMany({
+      where: { role: "COLUMNIST", associateFile: null },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true, email: true },
+    }),
   ]);
 
   const rows = applications
@@ -90,9 +106,21 @@ export default async function AssociatesAdminPage({
         associateChecklist({
           ...item,
           documentCount: item._count.documents,
+          columnist: Boolean(item.user?.active),
         }),
       );
       return { ...item, gaps };
+    })
+    .filter((item) => {
+      if (lacuna && item.gaps === 0) return false;
+      if (coluna === "sim" && !item.user) return false;
+      if (coluna === "nao" && item.user) return false;
+      if (marca === "falecido" && !item.deceased) return false;
+      if (marca === "cancelado" && !item.cancelled) return false;
+      if (marca === "licenciado" && !item.licensed) return false;
+      if (!q) return true;
+      const haystack = `${item.registrationNumber} ${item.professionalName} ${item.fullName} ${item.email || ""} ${item.cpf || ""}`.toLowerCase();
+      return haystack.includes(q.toLowerCase());
     })
     .sort((a, b) => {
       const an = Number(a.registrationNumber);
@@ -110,7 +138,15 @@ export default async function AssociatesAdminPage({
           <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Associação</p>
           <h1 className="mt-2 font-display text-4xl text-white">Associados</h1>
         </div>
-        <AssociateDeskLock />
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/associados/nova"
+            className="border border-gold/50 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-gold"
+          >
+            Nova ficha
+          </Link>
+          <AssociateDeskLock />
+        </div>
       </div>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mist-muted">
         Ficha interna de filiação. O número na frente é o da associação. Quem preenche o convite
@@ -145,13 +181,44 @@ export default async function AssociatesAdminPage({
 
       <section className="mt-12">
         <h2 className="font-display text-2xl text-white">Fichas</h2>
+        {columnistsWithoutFile.length > 0 ? (
+          <div className="mt-4 border border-white/10 p-4">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Colunistas sem ficha</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {columnistsWithoutFile.map((person) => (
+                <li key={person.id}>
+                  <Link href={`/admin/associados/nova?user=${person.id}`} className="text-gold hover:text-white">
+                    {person.name}
+                  </Link>
+                  <span className="text-mist-muted"> · {person.email}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+        <form action="/admin/associados" className="mt-4 flex flex-wrap gap-2">
+          <input type="hidden" name="categoria" value={categoria} />
+          <input type="hidden" name="status" value={status} />
+          {lacuna ? <input type="hidden" name="lacuna" value="1" /> : null}
+          {coluna ? <input type="hidden" name="coluna" value={coluna} /> : null}
+          {marca ? <input type="hidden" name="marca" value={marca} /> : null}
+          <input
+            name="q"
+            defaultValue={q}
+            placeholder="Nome, número, CPF ou e-mail"
+            className="min-w-64 flex-1 border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-gold/60"
+          />
+          <button type="submit" className="border border-white/20 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white">
+            Buscar
+          </button>
+        </form>
         <div className="mt-4 flex flex-wrap gap-2">
           {rosterFilters.map((item) => {
             const current = categoria === item.value;
             return (
               <Link
                 key={item.value || "todos"}
-                href={listHref(item.value, status)}
+                href={listHref(item.value, status, extra)}
                 className={
                   current
                     ? "border border-gold/70 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white"
@@ -169,7 +236,7 @@ export default async function AssociatesAdminPage({
             return (
               <Link
                 key={item.value || "situacao"}
-                href={listHref(categoria, item.value)}
+                href={listHref(categoria, item.value, extra)}
                 className={
                   current
                     ? "border border-white/40 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white"
@@ -177,6 +244,33 @@ export default async function AssociatesAdminPage({
                 }
               >
                 {item.label}
+              </Link>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[
+            ["lacuna", "1", "Incompletas"],
+            ["coluna", "sim", "Colunistas"],
+            ["coluna", "nao", "Sem coluna"],
+            ["marca", "falecido", "Falecidos"],
+            ["marca", "cancelado", "Cancelados"],
+            ["marca", "licenciado", "Licenciados"],
+          ].map(([key, value, label]) => {
+            const current = extra[key as keyof typeof extra] === value;
+            const next = { ...extra, [key]: current ? "" : value };
+            if (key === "coluna") next.coluna = current ? "" : value;
+            return (
+              <Link
+                key={`${key}-${value}`}
+                href={listHref(categoria, status, next)}
+                className={
+                  current
+                    ? "border border-white/40 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-white"
+                    : "border border-white/10 px-3 py-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim hover:text-white"
+                }
+              >
+                {label}
               </Link>
             );
           })}
@@ -201,6 +295,8 @@ export default async function AssociatesAdminPage({
                     {associateStatusLabel(item.status)}
                     {item.deceased ? " · Falecido" : ""}
                     {item.cancelled ? " · Cancelado" : ""}
+                    {item.licensed ? " · Licenciado" : ""}
+                    {item.user ? " · Colunista" : ""}
                     {item.gaps > 0 ? ` · Faltam ${item.gaps}` : " · Ficha completa"}
                     {item._count.documents > 0
                       ? ` · ${item._count.documents} ${item._count.documents === 1 ? "documento" : "documentos"}`

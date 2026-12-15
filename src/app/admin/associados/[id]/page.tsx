@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { AssociateColumnDesk, AssociateEditor, AssociateFiles } from "@/components/admin/AssociateDesk";
 import { AssociateGateForm } from "@/components/admin/AssociateGateForm";
 import { AssociateReviewForm } from "@/components/admin/AssociateReviewForm";
 import {
   associateCategoryLabel,
   associateChecklist,
   associateGapCount,
+  associateNamesMatch,
   associateStatusLabel,
   formatCpf,
 } from "@/lib/associate";
@@ -48,16 +50,44 @@ export default async function AssociateDossierPage({
   }
 
   const { id } = await params;
-  const item = await prisma.associateApplication.findUnique({
-    where: { id },
-    include: { documents: { orderBy: { createdAt: "asc" } } },
-  });
+  const [item, columnists] = await Promise.all([
+    prisma.associateApplication.findUnique({
+      where: { id },
+      include: {
+        documents: { orderBy: { createdAt: "asc" } },
+        user: { select: { id: true, name: true, email: true, slug: true, active: true, approved: true } },
+      },
+    }),
+    prisma.user.findMany({
+      where: { role: "COLUMNIST" },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        slug: true,
+        active: true,
+        approved: true,
+        associateFile: { select: { id: true } },
+      },
+    }),
+  ]);
   if (!item) notFound();
 
   const file = (tipo: string) => `/api/admin/associados/${item.id}/arquivo?tipo=${tipo}`;
-  const docFile = (docId: string) => `/api/admin/associados/${item.id}/arquivo?doc=${docId}`;
   const birth = item.birthDate ? formatDate(item.birthDate.toISOString().slice(0, 10)) : "";
-  const checklist = associateChecklist({ ...item, documentCount: item.documents.length });
+  const columnist = Boolean(item.user?.active);
+  const checklist = associateChecklist({ ...item, documentCount: item.documents.length, columnist });
+  const suggestions = columnists
+    .filter((person) => !person.associateFile || person.associateFile.id === item.id)
+    .filter(
+      (person) =>
+        person.id !== item.user?.id &&
+        (person.email.toLowerCase() === (item.email || "").toLowerCase() ||
+          associateNamesMatch(person.name, item.fullName) ||
+          associateNamesMatch(person.name, item.professionalName)),
+    )
+    .map(({ associateFile: _link, ...person }) => person);
   const gaps = associateGapCount(checklist);
 
   return (
@@ -72,6 +102,8 @@ export default async function AssociateDossierPage({
           {item.category ? ` · ${associateCategoryLabel(item.category)}` : ""}
           {item.deceased ? " · Falecido" : ""}
           {item.cancelled ? " · Cancelado" : ""}
+          {item.licensed ? " · Licenciado" : ""}
+          {item.user ? " · Colunista" : ""}
           {gaps > 0 ? ` · Faltam ${gaps}` : " · Ficha completa"}
         </p>
         <h1 className="mt-2 font-display text-4xl text-white">
@@ -85,55 +117,45 @@ export default async function AssociateDossierPage({
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-8">
-          <section className="grid gap-4 sm:grid-cols-2">
-            {item.photoCardKey ? (
-              <a href={file("carteira")} target="_blank" rel="noreferrer">
-                <figure>
-                  <img
-                    src={file("carteira")}
-                    alt={`Foto 3x4 de ${item.professionalName}`}
-                    className="max-h-72 w-full border border-white/10 object-cover object-top"
-                  />
-                  <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
-                    Foto 3x4
-                  </figcaption>
-                </figure>
-              </a>
-            ) : null}
-            {item.photoColumnKey ? (
-              <a href={file("coluna")} target="_blank" rel="noreferrer">
-                <figure>
-                  <img
-                    src={file("coluna")}
-                    alt={`Foto de colunista de ${item.professionalName}`}
-                    className="max-h-72 w-full border border-white/10 object-cover object-top"
-                  />
-                  <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
-                    Foto de colunista
-                  </figcaption>
-                </figure>
-              </a>
-            ) : null}
-          </section>
-
-          {item.documents.length > 0 ? (
-            <section>
-              <h2 className="font-display text-2xl text-white">Documentos</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {item.documents.map((doc) => (
-                  <a
-                    key={doc.id}
-                    href={docFile(doc.id)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex min-h-24 items-center justify-center border border-white/15 px-4 py-6 text-sm text-gold hover:border-gold/60 hover:text-white"
-                  >
-                    Ver documento
-                  </a>
-                ))}
-              </div>
-            </section>
-          ) : null}
+          <AssociateFiles
+            id={item.id}
+            documents={item.documents.map((doc) => ({ id: doc.id, label: doc.label }))}
+            photoCard={Boolean(item.photoCardKey)}
+            photoColumn={Boolean(item.photoColumnKey)}
+          />
+          <AssociateColumnDesk
+            id={item.id}
+            linked={item.user}
+            suggestions={item.user ? [] : suggestions}
+          />
+          <AssociateEditor
+            ficha={{
+              id: item.id,
+              fullName: item.fullName,
+              professionalName: item.professionalName,
+              cpf: item.cpf,
+              nationality: item.nationality,
+              birthplace: item.birthplace,
+              maritalStatus: item.maritalStatus,
+              birthDate: item.birthDate ? item.birthDate.toISOString().slice(0, 10) : "",
+              profession: item.profession,
+              professionalRegistry: item.professionalRegistry,
+              registryEntity: item.registryEntity,
+              address: item.address,
+              parentage: item.parentage,
+              email: item.email,
+              bio: item.bio,
+              outlets: item.outlets,
+              socialProfiles: item.socialProfiles,
+              activeOutlets: item.activeOutlets,
+              identityNumber: item.identityNumber,
+              category: item.category || "",
+              registrationNumber: item.registrationNumber,
+              deceased: item.deceased,
+              cancelled: item.cancelled,
+              licensed: item.licensed,
+            }}
+          />
 
           <section className="grid gap-5 sm:grid-cols-2">
             {textBlock("CPF", item.cpf ? formatCpf(item.cpf) : "")}

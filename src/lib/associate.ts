@@ -217,6 +217,7 @@ export function associateChecklist(input: {
   identityDocumentKey: string;
   registryDocumentKey: string;
   documentCount: number;
+  columnist?: boolean;
 }): AssociateChecklistItem[] {
   const hasIdentity = hasText(input.identityDocumentKey) || input.documentCount > 0;
   return [
@@ -233,10 +234,10 @@ export function associateChecklist(input: {
     { label: "Endereço", filled: hasText(input.address), optional: false },
     { label: "Filiação", filled: hasText(input.parentage), optional: false },
     { label: "Documento de identidade", filled: hasText(input.identityNumber), optional: true },
-    { label: "E-mail", filled: hasText(input.email), optional: false },
-    { label: "Minibio", filled: hasText(input.bio), optional: false },
-    { label: "Foto 3x4", filled: hasText(input.photoCardKey), optional: false },
-    { label: "Foto de colunista", filled: hasText(input.photoColumnKey), optional: false },
+    { label: "E-mail", filled: hasText(input.email), optional: true },
+    { label: "Minibio", filled: hasText(input.bio), optional: true },
+    { label: "Foto 3x4", filled: hasText(input.photoCardKey), optional: true },
+    { label: "Foto de colunista", filled: hasText(input.photoColumnKey), optional: !input.columnist },
     { label: "Foto do documento", filled: hasIdentity, optional: false },
     { label: "Cópia do registro profissional", filled: hasText(input.registryDocumentKey), optional: true },
     { label: "Veículos e mídias próprias", filled: hasText(input.outlets), optional: false },
@@ -263,4 +264,117 @@ export function parseAssociateReview(input: {
     registrationNumber,
     refusalNote,
   };
+}
+
+export function registrationNumbersCollide(left: string, right: string) {
+  const a = left.trim();
+  const b = right.trim();
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) return false;
+  return a.replace(/^0+/, "") === b.replace(/^0+/, "");
+}
+
+function clipText(value: unknown, max: number) {
+  return String(value || "").trim().slice(0, max);
+}
+
+function deskBirthDate(value: string) {
+  if (!value) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = new Date(`${value}T12:00:00.000Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) return undefined;
+  const year = Number(value.slice(0, 4));
+  if (year < 1900 || date.getTime() > Date.now()) return undefined;
+  return date;
+}
+
+export type AssociateDeskInput = {
+  fullName: string;
+  professionalName: string;
+  cpf: string | null;
+  nationality: string;
+  birthplace: string;
+  maritalStatus: string;
+  birthDate: Date | null;
+  profession: string;
+  professionalRegistry: string;
+  registryEntity: string;
+  address: string;
+  parentage: string;
+  email: string | null;
+  bio: string;
+  outlets: string;
+  socialProfiles: string;
+  activeOutlets: string;
+  identityNumber: string;
+  category: AssociateCategoryValue | null;
+  registrationNumber: string;
+  deceased: boolean;
+  cancelled: boolean;
+  licensed: boolean;
+};
+
+export function parseAssociateDesk(input: Record<string, unknown>): { data: AssociateDeskInput } | { error: string } {
+  const fullName = clipText(input.fullName, 160);
+  const professionalName = clipText(input.professionalName, 160);
+  const cpfRaw = cpfDigits(clipText(input.cpf, 20));
+  const emailRaw = clipText(input.email, 180).toLowerCase();
+  const bioRaw = String(input.bio || "");
+  const birth = deskBirthDate(clipText(input.birthDate, 10));
+  const maritalStatus = clipText(input.maritalStatus, 40);
+  const category = clipText(input.category, 40);
+  if (fullName.length < 5) return { error: "Informe o nome completo." };
+  if (professionalName.length < 2) return { error: "Informe o nome profissional." };
+  if (cpfRaw && cpfRaw.length !== 11) return { error: "O CPF precisa ter 11 dígitos." };
+  if (emailRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw)) return { error: "Informe um e-mail válido." };
+  if (birth === undefined) return { error: "A data de nascimento não é válida." };
+  if (maritalStatus && !maritalSet.has(maritalStatus)) return { error: "Escolha o estado civil." };
+  if (bioRaw.length > 250) {
+    return { error: "A minibio pode ter no máximo 250 caracteres, contando os espaços." };
+  }
+  if (category && !categorySet.has(category)) return { error: "Escolha a categoria." };
+  return {
+    data: {
+      fullName,
+      professionalName,
+      cpf: cpfRaw || null,
+      nationality: clipText(input.nationality, 80),
+      birthplace: clipText(input.birthplace, 120),
+      maritalStatus,
+      birthDate: birth,
+      profession: clipText(input.profession, 120),
+      professionalRegistry: clipText(input.professionalRegistry, 80),
+      registryEntity: clipText(input.registryEntity, 120),
+      address: clipText(input.address, 400),
+      parentage: clipText(input.parentage, 200),
+      email: emailRaw || null,
+      bio: bioRaw.trim(),
+      outlets: clipText(input.outlets, 1000),
+      socialProfiles: clipText(input.socialProfiles, 1000),
+      activeOutlets: clipText(input.activeOutlets, 1000),
+      identityNumber: clipText(input.identityNumber, 80),
+      category: (category || null) as AssociateCategoryValue | null,
+      registrationNumber: clipText(input.registrationNumber, 40),
+      deceased: input.deceased === true,
+      cancelled: input.cancelled === true,
+      licensed: input.licensed === true,
+    },
+  };
+}
+
+export function associateNamesMatch(left: string, right: string) {
+  const norm = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  const a = norm(left).split(" ").filter((token) => token.length > 2);
+  const b = new Set(norm(right).split(" ").filter((token) => token.length > 2));
+  if (a.length < 2 || b.size < 2) return false;
+  const hits = a.filter((token) => b.has(token));
+  const last = a[a.length - 1];
+  return hits.length >= 2 && b.has(last);
 }

@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { associateDeskOpen } from "@/lib/associate-gate";
-import { associateCategoryLabel, parseAssociateReview } from "@/lib/associate";
+import {
+  associateCategoryLabel,
+  parseAssociateDesk,
+  parseAssociateReview,
+  registrationNumbersCollide,
+} from "@/lib/associate";
 import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { sendPortalMail } from "@/lib/mail";
@@ -22,6 +27,43 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
   const json = await req.json().catch(() => null);
   const action = String(json?.action || "");
+  if (action === "update") {
+    const parsed = parseAssociateDesk((json || {}) as Record<string, unknown>);
+    if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
+    const { id } = await context.params;
+    const existing = await prisma.associateApplication.findUnique({ where: { id } });
+    if (!existing) return NextResponse.json({ error: "Cadastro não encontrado." }, { status: 404 });
+    if (parsed.data.registrationNumber) {
+      const others = await prisma.associateApplication.findMany({
+        where: { id: { not: id }, registrationNumber: { not: "" } },
+        select: { registrationNumber: true, professionalName: true },
+      });
+      const taken = others.find((item) =>
+        registrationNumbersCollide(item.registrationNumber, parsed.data.registrationNumber),
+      );
+      if (taken) {
+        return NextResponse.json(
+          { error: `O número ${parsed.data.registrationNumber} já é de ${taken.professionalName}.` },
+          { status: 409 },
+        );
+      }
+    }
+    try {
+      await prisma.associateApplication.update({ where: { id }, data: parsed.data });
+    } catch {
+      return NextResponse.json({ error: "E-mail ou CPF já está em outra ficha." }, { status: 409 });
+    }
+    await recordAudit({
+      action: "associate.application.update",
+      actorId: session.user.id,
+      actorEmail: session.user.email,
+      targetType: "associateApplication",
+      targetId: id,
+      detail: parsed.data.professionalName,
+      ip: clientIp(req),
+    });
+    return NextResponse.json({ ok: true });
+  }
   if (!["save", "receive", "refuse", "reopen"].includes(action)) {
     return NextResponse.json({ error: "Ação inválida." }, { status: 400 });
   }
