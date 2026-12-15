@@ -34,8 +34,8 @@ export function ColumnistProfileForm({
     setUploading(true);
     setError("");
     try {
-      const url = await uploadMedia(file);
-      setForm((current) => ({ ...current, avatarUrl: url }));
+      const uploaded = await uploadMedia(file);
+      setForm((current) => ({ ...current, avatarUrl: uploaded.url }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro no upload");
     } finally {

@@ -77,9 +77,9 @@ export function StoreItemForm({
     setUploading(target);
     setError("");
     try {
-      const url = await uploadMedia(file);
-      if (target === "cover") setCoverUrl(url);
-      else setBackCoverUrl(url);
+      const uploaded = await uploadMedia(file);
+      if (target === "cover") setCoverUrl(uploaded.url);
+      else setBackCoverUrl(uploaded.url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro no envio da imagem.");
     } finally {

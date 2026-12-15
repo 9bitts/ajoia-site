@@ -75,12 +75,15 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { saveUploadedImage, saveUploadedVideo } = await import("@/lib/upload");
+    const { saveUploadedImageFile, saveUploadedVideo } = await import("@/lib/upload");
     const { recordMedia } = await import("@/lib/media");
-    const url = video ? await saveUploadedVideo(file) : await saveUploadedImage(file);
+    const saved = video
+      ? { url: await saveUploadedVideo(file), width: 0, height: 0, bytes: file.size, caption: "", credit: "" }
+      : await saveUploadedImageFile(file);
     await recordUpload(id, file.size);
-    await recordMedia({ url, bytes: file.size, userId: id });
-    return NextResponse.json({ url });
+    const alt = [saved.caption, saved.credit].filter(Boolean).join(" — ");
+    await recordMedia({ url: saved.url, bytes: saved.bytes, userId: id, alt });
+    return NextResponse.json(saved);
   } catch (error) {
     reportError(error, "upload");
     return NextResponse.json(

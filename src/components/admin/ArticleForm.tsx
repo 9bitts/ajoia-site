@@ -19,12 +19,14 @@ import {
   sectionMeta,
 } from "@/lib/sections";
 import { slugify } from "@/lib/slug";
-import { uploadMedia } from "@/lib/upload-client";
+import { readEmbeddedImageFile } from "@/lib/image-facts";
+import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
 import { BodyField } from "@/components/admin/BodyField";
 import { CoverCrop } from "@/components/admin/CoverCrop";
 import { editorPlainText } from "@/lib/article-editor-html";
 import { GalleryFields } from "@/components/admin/GalleryFields";
+import { ImageFactsNote } from "@/components/admin/ImageFactsNote";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
 import type { GalleryItem } from "@/lib/gallery";
@@ -101,6 +103,11 @@ export function ArticleForm({
   const [coverLibrary, setCoverLibrary] = useState(false);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [openingCover, setOpeningCover] = useState(false);
+  const [coverFacts, setCoverFacts] = useState<UploadedMedia | null>(null);
+  const coverFactsRef = useRef<UploadedMedia | null>(null);
+  const pendingImageText = useRef<Promise<{ caption: string; credit: string }>>(
+    Promise.resolve({ caption: "", credit: "" })
+  );
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -113,8 +120,18 @@ export function ArticleForm({
     setUploading(true);
     setError("");
     try {
-      const url = await uploadMedia(file);
-      setForm((f) => ({ ...f, imageUrl: url }));
+      const embedded = await pendingImageText.current;
+      const uploaded = await uploadMedia(file);
+      const caption = uploaded.caption || embedded.caption || coverFactsRef.current?.caption || "";
+      const credit = uploaded.credit || embedded.credit || coverFactsRef.current?.credit || "";
+      const facts = { ...uploaded, caption, credit };
+      coverFactsRef.current = facts;
+      setCoverFacts(facts);
+      setForm((f) => ({
+        ...f,
+        imageUrl: uploaded.url,
+        imageAlt: f.imageAlt.trim() || caption || credit || f.imageAlt,
+      }));
       setCoverFile(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro no upload");
@@ -134,6 +151,10 @@ export function ArticleForm({
       return;
     }
     setError("");
+    pendingImageText.current = file
+      .arrayBuffer()
+      .then((buffer) => readEmbeddedImageFile(new Uint8Array(buffer)))
+      .catch(() => ({ caption: "", credit: "" }));
     setCoverFile(file);
   }
 
@@ -502,13 +523,18 @@ export function ArticleForm({
               {uploading && (
                 <p className="text-xs text-mist-dim">Enviando imagem…</p>
               )}
+              <ImageFactsNote facts={coverFacts} />
               {openingCover && (
                 <p className="text-xs text-mist-dim">Abrindo foto…</p>
               )}
               {form.imageUrl && (
                 <button
                   type="button"
-                  onClick={() => setForm({ ...form, imageUrl: null })}
+                  onClick={() => {
+                    coverFactsRef.current = null;
+                    setCoverFacts(null);
+                    setForm({ ...form, imageUrl: null });
+                  }}
                   className="text-xs uppercase tracking-[0.14em] text-mist-dim hover:text-white"
                 >
                   Remover imagem
@@ -523,6 +549,7 @@ export function ArticleForm({
               error={error}
               onCancel={() => {
                 if (uploading) return;
+                pendingImageText.current = Promise.resolve({ caption: "", credit: "" });
                 setCoverFile(null);
                 setError("");
               }}

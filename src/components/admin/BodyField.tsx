@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArticleHtml } from "@/components/ArticleHtml";
+import { ImageFactsNote } from "@/components/admin/ImageFactsNote";
 import { ImagePrepNote } from "@/components/admin/ImagePrepNote";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
 import { normalizeArticleHtml, sanitizeArticleHtml } from "@/lib/article-html";
@@ -12,7 +13,8 @@ import {
   toEditorHtml,
 } from "@/lib/article-editor-html";
 import { IMAGE_MAX_LABEL, VIDEO_MAX_LABEL, fileTooLargeMessage } from "@/lib/upload-limits";
-import { uploadMedia } from "@/lib/upload-client";
+import { composeImageCaption } from "@/lib/image-facts";
+import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { youtubeEmbedUrl } from "@/lib/youtube";
 
 function escapeHtml(value: string) {
@@ -220,6 +222,7 @@ export function BodyField({
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkHref, setLinkHref] = useState("");
   const [caption, setCaption] = useState("");
+  const [photoFacts, setPhotoFacts] = useState<UploadedMedia[]>([]);
   const [youtube, setYoutube] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -477,10 +480,14 @@ export function BodyField({
     setError("");
     try {
       const blocks: string[] = [];
+      const uploaded: UploadedMedia[] = [];
       for (const file of files) {
-        const url = await uploadMedia(file);
-        blocks.push(figure(url, files.length === 1 ? caption.trim() : ""));
+        const saved = await uploadMedia(file);
+        uploaded.push(saved);
+        const legend = files.length === 1 ? caption.trim() : "";
+        blocks.push(figure(saved.url, composeImageCaption(legend, saved)));
       }
+      setPhotoFacts(uploaded);
       insertHtml(blocks.join(""));
       setCaption("");
     } catch (e) {
@@ -501,7 +508,7 @@ export function BodyField({
     setBusy(true);
     setError("");
     try {
-      insertHtml(videoTag(await uploadMedia(file)));
+      insertHtml(videoTag((await uploadMedia(file)).url));
     } catch (e) {
       const message = e instanceof Error ? e.message : "Erro no upload";
       setError(`${message} O texto da matéria não foi alterado.`);
@@ -524,7 +531,11 @@ export function BodyField({
   }
 
   function useAsset(asset: MediaAsset) {
-    insertHtml(isVideo(asset.url) ? videoTag(asset.url) : figure(asset.url, caption.trim()));
+    insertHtml(
+      isVideo(asset.url)
+        ? videoTag(asset.url)
+        : figure(asset.url, composeImageCaption(caption.trim(), { caption: asset.alt }))
+    );
     setCaption("");
     setLibrary(false);
   }
@@ -661,8 +672,8 @@ export function BodyField({
         <ImagePrepNote kind="inline" />
         <p className="text-xs text-mist-dim">
           A foto ou o vídeo entra onde estiver o cursor. Foto até {IMAGE_MAX_LABEL}. Vídeo enviado até{" "}
-          {VIDEO_MAX_LABEL}; um vídeo maior entra pelo link do YouTube. Várias fotos de uma vez ficam sem
-          legenda; para legenda, envie uma por vez.
+          {VIDEO_MAX_LABEL}; um vídeo maior entra pelo link do YouTube. A legenda digitada vale para uma
+          foto por vez. Se o arquivo já tiver legenda ou crédito, eles entram com a foto.
         </p>
         <input
           value={caption}
@@ -670,6 +681,9 @@ export function BodyField({
           placeholder="Legenda da foto (opcional)"
           className="w-full border border-white/15 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-mist/50"
         />
+        {photoFacts.map((facts) => (
+          <ImageFactsNote key={facts.url} facts={facts} />
+        ))}
         <div className="flex flex-wrap gap-3">
           <label className="inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-3 text-[11px] uppercase tracking-[0.14em] text-mist hover:text-white">
             Inserir foto

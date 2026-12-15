@@ -175,6 +175,7 @@ html[data-theme="dark"] .admin-shell {
   --field-border: rgba(255, 255, 255, 0.18);
   --focus: rgba(212, 181, 106, 0.32);
   --logo-filter: none;
+  --image-facts: #8eb7ff;
 }
 
 html[data-theme="light"] .admin-shell {
@@ -199,6 +200,7 @@ html[data-theme="light"] .admin-shell {
   --field-border: rgba(17, 17, 19, 0.16);
   --focus: rgba(141, 106, 47, 0.22);
   --logo-filter: brightness(0);
+  --image-facts: #1d4f91;
 }
 
 /* Native menus on Windows paint a light popup. Force readable option text. */
@@ -479,6 +481,11 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   margin-top: -0.75rem;
   font-size: 0.8rem;
   color: var(--mist-dim, #8a8378);
+}
+
+.admin-shell .image-facts,
+.body-editor.prose-ajoia figcaption {
+  color: var(--image-facts, #1d4f91);
 }
 
 .prose-ajoia iframe {

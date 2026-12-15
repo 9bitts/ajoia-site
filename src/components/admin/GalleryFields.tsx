@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import type { GalleryItem } from "@/lib/gallery";
+import { ImageFactsNote } from "@/components/admin/ImageFactsNote";
+import { composeImageCaption } from "@/lib/image-facts";
 import { fileTooLargeMessage } from "@/lib/upload-limits";
-import { uploadMedia } from "@/lib/upload-client";
+import { uploadMedia, type UploadedMedia } from "@/lib/upload-client";
 import { MediaBrowser, type MediaAsset } from "@/components/admin/MediaBrowser";
 
 export function GalleryFields({
@@ -16,6 +18,7 @@ export function GalleryFields({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [library, setLibrary] = useState(false);
+  const [facts, setFacts] = useState<Record<string, UploadedMedia>>({});
 
   function update(next: GalleryItem[]) {
     onChange(next);
@@ -33,9 +36,13 @@ export function GalleryFields({
     setError("");
     try {
       const added: GalleryItem[] = [];
+      const nextFacts: Record<string, UploadedMedia> = {};
       for (const file of files) {
-        added.push({ url: await uploadMedia(file), caption: "" });
+        const saved = await uploadMedia(file);
+        nextFacts[saved.url] = saved;
+        added.push({ url: saved.url, caption: composeImageCaption("", saved) });
       }
+      setFacts((current) => ({ ...current, ...nextFacts }));
       update([...items, ...added].slice(0, 40));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erro no upload");
@@ -49,7 +56,7 @@ export function GalleryFields({
       setError("A galeria aceita fotos. O vídeo entra no meio do texto.");
       return;
     }
-    update([...items, { url: asset.url, caption: "" }].slice(0, 40));
+    update([...items, { url: asset.url, caption: composeImageCaption("", { caption: asset.alt }) }].slice(0, 40));
     setLibrary(false);
   }
 
@@ -109,6 +116,7 @@ export function GalleryFields({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={item.url} alt="" className="h-16 w-24 object-cover" />
             <div className="min-w-0 flex-1 space-y-2">
+              {facts[item.url] && <ImageFactsNote facts={facts[item.url]} />}
               <input
                 value={item.caption}
                 onChange={(event) => {
