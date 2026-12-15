@@ -167,6 +167,17 @@ function stripStrongInH2(html: string) {
   });
 }
 
+function flattenCaptions(html: string) {
+  return html.replace(/<figcaption>([\s\S]*?)<\/figcaption>/gi, (_full, inner: string) => {
+    const text = inner
+      .replace(/<br\s*\/?>/gi, " ")
+      .replace(/<\/?(?:p|div)\b[^>]*>/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return text ? `<figcaption>${text}</figcaption>` : "";
+  });
+}
+
 function dropEmpty(html: string) {
   let prev = "";
   let cur = html;
@@ -264,7 +275,7 @@ export function cleanEditorHtml(html: string) {
       return false;
     },
   });
-  return dropEmpty(stripStrongInH2(flattenStructure(clean)));
+  return flattenCaptions(dropEmpty(stripStrongInH2(flattenStructure(clean))));
 }
 
 function plainBlocksToHtml(text: string) {
