@@ -921,3 +921,296 @@ html.intro-lock body {
   }
 }
 
+/* Cadastro de associado: cartão e campos com contraste próprio, nos dois temas. */
+.associate-invite {
+  max-width: 56rem;
+}
+
+.associate-form {
+  background: #f3f1eb;
+  border: 1px solid rgba(20, 20, 22, 0.14);
+  color: #141416;
+  color-scheme: light;
+  padding: 1.35rem 1.15rem 1.5rem;
+}
+
+.associate-section + .associate-section {
+  margin-top: 1.75rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid rgba(20, 20, 22, 0.1);
+}
+
+.associate-section h2 {
+  margin: 0 0 1rem;
+  font-family: var(--font-display), serif;
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: #141416;
+}
+
+.associate-grid {
+  display: grid;
+  gap: 1.05rem;
+}
+
+.associate-label {
+  display: block;
+  min-width: 0;
+}
+
+.associate-label-name {
+  display: block;
+  color: #3c4048;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.associate-hint {
+  display: block;
+  margin-top: 0.4rem;
+  color: #5c616b;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.associate-control {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+  min-height: 3rem;
+  padding: 0.72rem 0.85rem;
+  border: 1px solid rgba(20, 20, 22, 0.32);
+  border-radius: 0;
+  background-color: #ffffff;
+  color: #141416;
+  box-shadow: inset 0 1px 2px rgba(20, 20, 22, 0.05);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.associate-control::placeholder {
+  color: #6a6e76;
+}
+
+.associate-control:hover {
+  border-color: rgba(20, 20, 22, 0.5);
+}
+
+.associate-control:focus {
+  border-color: #8d6a2f;
+  box-shadow: 0 0 0 3px rgba(141, 106, 47, 0.22);
+}
+
+textarea.associate-control {
+  min-height: 6.75rem;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+select.associate-control {
+  appearance: none;
+  padding-right: 2.4rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #3c4048 50%),
+    linear-gradient(135deg, #3c4048 50%, transparent 50%);
+  background-position:
+    calc(100% - 1.15rem) 1.2rem,
+    calc(100% - 0.75rem) 1.2rem;
+  background-size: 0.4rem 0.4rem, 0.4rem 0.4rem;
+  background-repeat: no-repeat;
+}
+
+select.associate-control option {
+  background: #ffffff;
+  color: #141416;
+}
+
+.associate-file {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+  min-height: 3rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid rgba(20, 20, 22, 0.32);
+  background: #ffffff;
+  box-shadow: inset 0 1px 2px rgba(20, 20, 22, 0.05);
+  cursor: pointer;
+}
+
+.associate-file:hover {
+  border-color: rgba(20, 20, 22, 0.5);
+}
+
+.associate-file:focus-within {
+  border-color: #8d6a2f;
+  box-shadow: 0 0 0 3px rgba(141, 106, 47, 0.22);
+}
+
+.associate-file-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.associate-file-button {
+  flex: none;
+  border: 1px solid rgba(20, 20, 22, 0.28);
+  background: #f3f1eb;
+  color: #141416;
+  padding: 0.42rem 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.associate-file-name {
+  min-width: 0;
+  overflow: hidden;
+  color: #5c616b;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.associate-footnote {
+  margin-top: 1.35rem;
+  color: #4a4e57;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.associate-error {
+  margin-top: 1rem;
+  color: #9f1d1d;
+  font-size: 0.9rem;
+}
+
+.associate-ok {
+  color: #067647;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.associate-submit {
+  margin-top: 1.35rem;
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .associate-form {
+    padding: 2rem 2.15rem 2.15rem;
+  }
+
+  .associate-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 1.15rem 1.25rem;
+  }
+
+  .associate-span {
+    grid-column: 1 / -1;
+  }
+
+  .associate-submit {
+    width: auto;
+    min-width: 15rem;
+  }
+}
+
+html[data-theme="dark"] .associate-form {
+  background: #121216;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f4f4f5;
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] .associate-section + .associate-section {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .associate-section h2,
+html[data-theme="dark"] .associate-ok {
+  color: #f4f4f5;
+}
+
+html[data-theme="dark"] .associate-ok {
+  color: #8fd9b8;
+}
+
+html[data-theme="dark"] .associate-label-name {
+  color: #d5d7de;
+}
+
+html[data-theme="dark"] .associate-hint,
+html[data-theme="dark"] .associate-footnote {
+  color: #b7bac3;
+}
+
+html[data-theme="dark"] .associate-control {
+  border-color: rgba(255, 255, 255, 0.34);
+  background-color: #2a2a32;
+  color: #f7f7f8;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .associate-control::placeholder {
+  color: #b0b3bc;
+}
+
+html[data-theme="dark"] .associate-control:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+html[data-theme="dark"] .associate-control:focus {
+  border-color: #d4b56a;
+  box-shadow: 0 0 0 3px rgba(212, 181, 106, 0.28);
+}
+
+html[data-theme="dark"] select.associate-control {
+  background-image:
+    linear-gradient(45deg, transparent 50%, #f4f4f5 50%),
+    linear-gradient(135deg, #f4f4f5 50%, transparent 50%);
+}
+
+html[data-theme="dark"] select.associate-control option {
+  background: #2a2a32;
+  color: #f7f7f8;
+}
+
+html[data-theme="dark"] .associate-file {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: #2a2a32;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .associate-file:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+html[data-theme="dark"] .associate-file:focus-within {
+  border-color: #d4b56a;
+  box-shadow: 0 0 0 3px rgba(212, 181, 106, 0.28);
+}
+
+html[data-theme="dark"] .associate-file-button {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: #1a1a20;
+  color: #f4f4f5;
+}
+
+html[data-theme="dark"] .associate-file-name {
+  color: #c5c8d0;
+}
+
+html[data-theme="dark"] .associate-error {
+  color: #f0b4b4;
+}
+

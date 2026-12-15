@@ -79,7 +79,6 @@ export default async function AssociateDossierPage({
           </section>
 
           <section className="grid gap-5 sm:grid-cols-2">
-            {textBlock("E-mail", item.email)}
             {textBlock("CPF", formatCpf(item.cpf))}
             {textBlock("Nacionalidade", item.nationality)}
             {textBlock("Naturalidade", item.birthplace)}
@@ -89,6 +88,7 @@ export default async function AssociateDossierPage({
             {textBlock("Registro profissional", item.professionalRegistry)}
             {textBlock("Entidade do registro", item.registryEntity)}
             {textBlock("Filiação", item.parentage)}
+            {textBlock("E-mail", item.email)}
           </section>
           {textBlock("Endereço", item.address)}
           {textBlock("Minibio", item.bio)}

@@ -122,7 +122,8 @@ export function parseAssociateFields(form: FormData): { data: AssociateDraft } |
   const address = clip(form.get("address"), 400);
   const parentage = clip(form.get("parentage"), 200);
   const email = clip(form.get("email"), 180).toLowerCase();
-  const bio = clip(form.get("bio"), 250);
+  const bioRaw = String(form.get("bio") || "");
+  const bio = bioRaw.trim();
   const outlets = clip(form.get("outlets"), 1000);
   const socialProfiles = clip(form.get("socialProfiles"), 1000);
   const activeOutlets = clip(form.get("activeOutlets"), 1000);
@@ -136,17 +137,14 @@ export function parseAssociateFields(form: FormData): { data: AssociateDraft } |
   if (!maritalSet.has(maritalStatus)) return { error: "Escolha o estado civil." };
   if (!birthDate) return { error: "Informe a data de nascimento. O associado precisa ter 18 anos." };
   if (profession.length < 2) return { error: "Informe a profissão." };
-  if (professionalRegistry && !registryEntity) {
-    return { error: "Informe a entidade do registro profissional." };
-  }
-  if (registryEntity && !professionalRegistry) {
-    return { error: "Informe o número do registro profissional." };
-  }
+  if (registryEntity.length < 2) return { error: "Informe a entidade do registro." };
   if (address.length < 8) return { error: "Informe o endereço completo." };
   if (parentage.length < 5) return { error: "Informe a filiação." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Informe um e-mail válido." };
+  if (bioRaw.length > 250) {
+    return { error: "A minibio pode ter no máximo 250 caracteres, contando os espaços." };
+  }
   if (bio.length < 10) return { error: "A minibio precisa ter pelo menos 10 caracteres." };
-  if (bio.length > 250) return { error: "A minibio pode ter no máximo 250 caracteres." };
   if (outlets.length < 2) return { error: "Informe os veículos e as mídias. Se não houver, escreva isso." };
   if (socialProfiles.length < 2) {
     return { error: "Informe as redes sociais. Se não houver, escreva isso." };
