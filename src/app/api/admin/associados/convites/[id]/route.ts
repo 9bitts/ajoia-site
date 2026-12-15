@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { associateDeskOpen } from "@/lib/associate-gate";
 import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { clientIp } from "@/lib/rate-limit";
@@ -11,6 +12,9 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   const session = await auth();
   if (!session?.user || session.user.role !== "ADMIN") {
     return NextResponse.json({ error: "Sem permissão" }, { status: 403 });
+  }
+  if (!(await associateDeskOpen(session.user.id))) {
+    return NextResponse.json({ error: "Digite a senha de associados." }, { status: 401 });
   }
 
   const json = await req.json().catch(() => null);

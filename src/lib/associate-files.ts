@@ -74,6 +74,15 @@ export async function saveAssociateSlot(slot: AssociateFileSlot, file: File) {
   return saveDocument(file, "A cópia do registro profissional");
 }
 
+export async function saveAssociateBytes(bytes: Buffer, ext: string) {
+  const clean = ext.replace(/^\./, "").toLowerCase();
+  if (!["jpg", "jpeg", "png", "pdf", "webp"].includes(clean)) {
+    return { error: "Formato de documento não aceito." };
+  }
+  const key = await writePrivate(randomName(clean === "jpeg" ? "jpg" : clean), bytes);
+  return { key };
+}
+
 export async function removeAssociateFile(key: string) {
   if (!safeKey(key)) return;
   await unlink(path.join(associateFileDir(), key)).catch(() => undefined);
@@ -86,11 +95,19 @@ export async function readAssociateFile(key: string) {
   if (!full.startsWith(root + path.sep)) return null;
   try {
     const bytes = await readFile(full);
-    const pdf = key.endsWith(".pdf");
+    const ext = path.extname(key).toLowerCase();
+    const contentType =
+      ext === ".pdf"
+        ? "application/pdf"
+        : ext === ".png"
+          ? "image/png"
+          : ext === ".webp"
+            ? "image/webp"
+            : "image/jpeg";
     return {
       bytes,
-      contentType: pdf ? "application/pdf" : "image/jpeg",
-      downloadName: pdf ? "documento.pdf" : "foto.jpg",
+      contentType,
+      downloadName: `documento${ext || ".jpg"}`,
     };
   } catch {
     return null;

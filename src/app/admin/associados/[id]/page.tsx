@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { AssociateGateForm } from "@/components/admin/AssociateGateForm";
 import { AssociateReviewForm } from "@/components/admin/AssociateReviewForm";
 import {
   associateCategoryLabel,
+  associateChecklist,
+  associateGapCount,
   associateStatusLabel,
   formatCpf,
 } from "@/lib/associate";
+import { associateDeskOpen } from "@/lib/associate-gate";
 import { prisma } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 
@@ -30,13 +34,31 @@ export default async function AssociateDossierPage({
   const session = await auth();
   if (!session?.user) return null;
   if (session.user.role !== "ADMIN") redirect("/admin");
+  if (!(await associateDeskOpen(session.user.id))) {
+    return (
+      <div>
+        <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">Associação</p>
+        <h1 className="mt-2 font-display text-4xl text-white">Associados</h1>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-mist-muted">
+          Digite a senha das fichas para abrir este cadastro.
+        </p>
+        <AssociateGateForm />
+      </div>
+    );
+  }
 
   const { id } = await params;
-  const item = await prisma.associateApplication.findUnique({ where: { id } });
+  const item = await prisma.associateApplication.findUnique({
+    where: { id },
+    include: { documents: { orderBy: { createdAt: "asc" } } },
+  });
   if (!item) notFound();
 
   const file = (tipo: string) => `/api/admin/associados/${item.id}/arquivo?tipo=${tipo}`;
-  const birth = formatDate(item.birthDate.toISOString().slice(0, 10));
+  const docFile = (docId: string) => `/api/admin/associados/${item.id}/arquivo?doc=${docId}`;
+  const birth = item.birthDate ? formatDate(item.birthDate.toISOString().slice(0, 10)) : "";
+  const checklist = associateChecklist({ ...item, documentCount: item.documents.length });
+  const gaps = associateGapCount(checklist);
 
   return (
     <div>
@@ -45,41 +67,80 @@ export default async function AssociateDossierPage({
       </Link>
       <header className="mt-4">
         <p className="text-[11px] uppercase tracking-[0.22em] text-mist-dim">
+          {item.registrationNumber ? `${item.registrationNumber} · ` : ""}
           {associateStatusLabel(item.status)}
           {item.category ? ` · ${associateCategoryLabel(item.category)}` : ""}
-          {item.registrationNumber ? ` · ${item.registrationNumber}` : ""}
+          {item.deceased ? " · Falecido" : ""}
+          {item.cancelled ? " · Cancelado" : ""}
+          {gaps > 0 ? ` · Faltam ${gaps}` : " · Ficha completa"}
         </p>
-        <h1 className="mt-2 font-display text-4xl text-white">{item.professionalName}</h1>
+        <h1 className="mt-2 font-display text-4xl text-white">
+          {item.registrationNumber ? (
+            <span className="mr-3 text-gold">{item.registrationNumber}</span>
+          ) : null}
+          {item.professionalName}
+        </h1>
         <p className="mt-2 text-sm text-mist-muted">{item.fullName}</p>
       </header>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-8">
           <section className="grid gap-4 sm:grid-cols-2">
-            <figure>
-              <img
-                src={file("carteira")}
-                alt={`Foto 3x4 de ${item.professionalName}`}
-                className="max-h-72 w-full border border-white/10 object-cover object-top"
-              />
-              <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
-                Foto 3x4
-              </figcaption>
-            </figure>
-            <figure>
-              <img
-                src={file("coluna")}
-                alt={`Foto de colunista de ${item.professionalName}`}
-                className="max-h-72 w-full border border-white/10 object-cover object-top"
-              />
-              <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
-                Foto de colunista
-              </figcaption>
-            </figure>
+            {item.photoCardKey ? (
+              <a href={file("carteira")} target="_blank" rel="noreferrer">
+                <figure>
+                  <img
+                    src={file("carteira")}
+                    alt={`Foto 3x4 de ${item.professionalName}`}
+                    className="max-h-72 w-full border border-white/10 object-cover object-top"
+                  />
+                  <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
+                    Foto 3x4
+                  </figcaption>
+                </figure>
+              </a>
+            ) : null}
+            {item.photoColumnKey ? (
+              <a href={file("coluna")} target="_blank" rel="noreferrer">
+                <figure>
+                  <img
+                    src={file("coluna")}
+                    alt={`Foto de colunista de ${item.professionalName}`}
+                    className="max-h-72 w-full border border-white/10 object-cover object-top"
+                  />
+                  <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
+                    Foto de colunista
+                  </figcaption>
+                </figure>
+              </a>
+            ) : null}
           </section>
 
+          {item.documents.length > 0 ? (
+            <section>
+              <h2 className="font-display text-2xl text-white">Documentos</h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {item.documents.map((doc) => (
+                  <a key={doc.id} href={docFile(doc.id)} target="_blank" rel="noreferrer">
+                    <figure>
+                      <img
+                        src={docFile(doc.id)}
+                        alt={doc.label}
+                        className="max-h-80 w-full border border-white/10 bg-black/20 object-contain"
+                      />
+                      <figcaption className="mt-2 text-[11px] uppercase tracking-[0.14em] text-mist-dim">
+                        {doc.label}
+                      </figcaption>
+                    </figure>
+                  </a>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
           <section className="grid gap-5 sm:grid-cols-2">
-            {textBlock("CPF", formatCpf(item.cpf))}
+            {textBlock("CPF", item.cpf ? formatCpf(item.cpf) : "")}
+            {textBlock("Identidade", item.identityNumber)}
             {textBlock("Nacionalidade", item.nationality)}
             {textBlock("Naturalidade", item.birthplace)}
             {textBlock("Estado civil", item.maritalStatus)}
@@ -96,10 +157,30 @@ export default async function AssociateDossierPage({
           {textBlock("Redes sociais", item.socialProfiles)}
           {textBlock("Veículos em que atua", item.activeOutlets)}
 
+          <section>
+            <h2 className="font-display text-2xl text-white">O que a ficha tem</h2>
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {checklist.map((entry) => (
+                <li key={entry.label} className="text-sm">
+                  <span className={entry.filled ? "text-emerald-300" : "text-amber-200"}>
+                    {entry.filled ? "Tem" : "Falta"}
+                  </span>
+                  <span className="text-mist-muted">
+                    {" "}
+                    · {entry.label}
+                    {entry.optional ? " (opcional)" : ""}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           <section className="flex flex-wrap gap-3 text-sm">
-            <a href={file("documento")} className="text-gold hover:text-white" target="_blank" rel="noreferrer">
-              Documento com foto e CPF
-            </a>
+            {item.identityDocumentKey ? (
+              <a href={file("documento")} className="text-gold hover:text-white" target="_blank" rel="noreferrer">
+                Documento enviado no convite
+              </a>
+            ) : null}
             {item.registryDocumentKey ? (
               <a href={file("registro")} className="text-gold hover:text-white" target="_blank" rel="noreferrer">
                 Registro profissional

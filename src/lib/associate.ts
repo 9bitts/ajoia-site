@@ -1,7 +1,17 @@
 export const associateCategories = [
+  { value: "FUNDADOR", label: "Fundador" },
   { value: "ATIVO", label: "Ativo" },
   { value: "AFILIADO", label: "Afiliado" },
   { value: "HONORARIO", label: "Honorário" },
+  { value: "BENEMERITO", label: "Benemérito" },
+] as const;
+
+export const rosterFilters = [
+  { value: "", label: "Todos" },
+  { value: "FUNDADOR", label: "Fundadores" },
+  { value: "ATIVO", label: "Ativos" },
+  { value: "AFILIADO", label: "Afiliados" },
+  { value: "HONORARIO", label: "Honorários" },
   { value: "BENEMERITO", label: "Benemérito" },
 ] as const;
 
@@ -171,6 +181,72 @@ export function parseAssociateFields(form: FormData): { data: AssociateDraft } |
       activeOutlets,
     },
   };
+}
+
+export type AssociateChecklistItem = {
+  label: string;
+  filled: boolean;
+  optional: boolean;
+};
+
+function hasText(value: string | null | undefined) {
+  return Boolean(value && value.trim());
+}
+
+export function associateChecklist(input: {
+  fullName: string;
+  professionalName: string;
+  cpf: string | null;
+  nationality: string;
+  birthplace: string;
+  maritalStatus: string;
+  birthDate: Date | null;
+  profession: string;
+  professionalRegistry: string;
+  registryEntity: string;
+  address: string;
+  parentage: string;
+  email: string | null;
+  bio: string;
+  outlets: string;
+  socialProfiles: string;
+  activeOutlets: string;
+  identityNumber: string;
+  photoCardKey: string;
+  photoColumnKey: string;
+  identityDocumentKey: string;
+  registryDocumentKey: string;
+  documentCount: number;
+}): AssociateChecklistItem[] {
+  const hasIdentity = hasText(input.identityDocumentKey) || input.documentCount > 0;
+  return [
+    { label: "Nome completo", filled: hasText(input.fullName), optional: false },
+    { label: "Nome profissional", filled: hasText(input.professionalName), optional: false },
+    { label: "CPF", filled: hasText(input.cpf), optional: false },
+    { label: "Nacionalidade", filled: hasText(input.nationality), optional: false },
+    { label: "Naturalidade", filled: hasText(input.birthplace), optional: false },
+    { label: "Estado civil", filled: hasText(input.maritalStatus), optional: false },
+    { label: "Data de nascimento", filled: Boolean(input.birthDate), optional: false },
+    { label: "Profissão", filled: hasText(input.profession), optional: false },
+    { label: "Registro profissional", filled: hasText(input.professionalRegistry), optional: true },
+    { label: "Entidade do registro", filled: hasText(input.registryEntity), optional: false },
+    { label: "Endereço", filled: hasText(input.address), optional: false },
+    { label: "Filiação", filled: hasText(input.parentage), optional: false },
+    { label: "Documento de identidade", filled: hasText(input.identityNumber), optional: true },
+    { label: "E-mail", filled: hasText(input.email), optional: false },
+    { label: "Minibio", filled: hasText(input.bio), optional: false },
+    { label: "Foto 3x4", filled: hasText(input.photoCardKey), optional: false },
+    { label: "Foto de colunista", filled: hasText(input.photoColumnKey), optional: false },
+    { label: "Foto do documento", filled: hasIdentity, optional: false },
+    { label: "Cópia do registro profissional", filled: hasText(input.registryDocumentKey), optional: true },
+    { label: "Veículos e mídias próprias", filled: hasText(input.outlets), optional: false },
+    { label: "Redes sociais", filled: hasText(input.socialProfiles), optional: false },
+    { label: "Veículos em que atua", filled: hasText(input.activeOutlets), optional: true },
+  ];
+}
+
+export function associateGapCount(items: AssociateChecklistItem[]) {
+  return items.filter((item) => !item.optional && !item.filled).length;
 }
 
 export function parseAssociateReview(input: {
