@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdSlot, AdStack } from "@/components/AdSlot";
 import { ArticleAnalytics } from "@/components/ArticleAnalytics";
@@ -15,6 +15,7 @@ import { ArticleHtml } from "@/components/ArticleHtml";
 import { MoreArticles } from "@/components/MoreArticles";
 import { Newsletter } from "@/components/Newsletter";
 import {
+  findPublicSlugAlias,
   getArticleBySlug,
   getArticleGallery,
   getAuthorProfile,
@@ -32,21 +33,27 @@ type Props = { params: Promise<{ slug: string }> };
 
 export const dynamic = "force-dynamic";
 
+async function resolveArticle(slug: string) {
+  const article = await getArticleBySlug(slug);
+  if (article) return article;
+  const stored = await findRedirectTarget(`/artigo/${slug}`);
+  if (stored) permanentRedirect(stored);
+  const alias = await findPublicSlugAlias(slug);
+  if (alias) permanentRedirect(`/artigo/${alias}`);
+  return null;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
-  if (!article) return { title: "Artigo" };
+  const article = await resolveArticle(slug);
+  if (!article) return { title: "Artigo", robots: { index: false, follow: false } };
   return articleMetadata(article);
 }
 
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
-  const article = await getArticleBySlug(slug);
-  if (!article) {
-    const target = await findRedirectTarget(`/artigo/${slug}`);
-    if (target) redirect(target);
-    notFound();
-  }
+  const article = await resolveArticle(slug);
+  if (!article) notFound();
 
   const [related, gallery, more, author] = await Promise.all([
     getLatestArticles(4),

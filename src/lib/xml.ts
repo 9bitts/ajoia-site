@@ -28,11 +28,24 @@ export function urlSet(urls: { loc: string; lastmod?: Date | null }[]) {
 
 export function newsUrlSet(
   publicationName: string,
-  urls: { loc: string; title: string; publishedAt: Date }[]
+  urls: {
+    loc: string;
+    title: string;
+    publishedAt: Date;
+    keywords?: string;
+    opinion?: boolean;
+  }[]
 ) {
   const body = urls
-    .map(
-      (url) => `  <url>
+    .map((url) => {
+      const extra = [
+        url.keywords ? `<news:keywords>${xmlEscape(url.keywords)}</news:keywords>` : "",
+        url.opinion ? `<news:genres>Opinion</news:genres>` : "",
+      ]
+        .filter(Boolean)
+        .map((line) => `      ${line}`)
+        .join("\n");
+      return `  <url>
     <loc>${xmlEscape(url.loc)}</loc>
     <news:news>
       <news:publication>
@@ -41,9 +54,10 @@ export function newsUrlSet(
       </news:publication>
       <news:publication_date>${xmlEscape(url.publishedAt.toISOString())}</news:publication_date>
       <news:title>${xmlEscape(url.title)}</news:title>
+${extra}
     </news:news>
-  </url>`
-    )
+  </url>`;
+    })
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">

@@ -22,6 +22,15 @@ const nextConfig: NextConfig = {
     loader: "custom",
     loaderFile: "./src/lib/image-loader.ts",
   },
+  async redirects() {
+    return [
+      {
+        source: "/wp-content/uploads/:path*",
+        destination: "/media/wp/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     const headers = [...securityHeaders];
     if (process.env.NODE_ENV === "production") {

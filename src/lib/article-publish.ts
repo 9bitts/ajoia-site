@@ -61,6 +61,8 @@ export function syncArticleSurfaces(opts: {
   const urls = [
     absoluteUrl(`/artigo/${opts.slug}`),
     absoluteUrl(sectionHref(opts.section)),
+    absoluteUrl("/sitemap-articles.xml"),
+    absoluteUrl("/news-sitemap.xml"),
   ];
   if (opts.previousSlug && opts.previousSlug !== opts.slug) {
     urls.push(absoluteUrl(`/artigo/${opts.previousSlug}`));

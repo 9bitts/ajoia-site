@@ -222,6 +222,32 @@ export async function getArticleBySlug(slug: string) {
   return row ? mapArticle(row) : null;
 }
 
+/** Slug cortado ou sobrando no fim, quando sobra um único artigo publicado. */
+export async function findPublicSlugAlias(requested: string) {
+  const clean = requested.normalize("NFC").slice(0, 180).toLowerCase();
+  if (!/^[a-z0-9-]+$/.test(clean) || clean.length < 8) return null;
+  const rows = await prisma.article.findMany({
+    where: {
+      status: "PUBLISHED",
+      slug: { startsWith: clean.slice(0, 48) },
+    },
+    select: { slug: true },
+    take: 40,
+  });
+  const prefixes = rows
+    .filter((row) => {
+      if (!clean.startsWith(row.slug) || clean.length <= row.slug.length) return false;
+      return clean[row.slug.length] === "-" || row.slug.length >= 70;
+    })
+    .sort((a, b) => b.slug.length - a.slug.length);
+  if (prefixes.length === 1) return prefixes[0].slug;
+  if (prefixes.length > 1 && prefixes[0].slug.length > prefixes[1].slug.length) {
+    return prefixes[0].slug;
+  }
+  const extensions = rows.filter((row) => row.slug.startsWith(`${clean}-`));
+  return extensions.length === 1 ? extensions[0].slug : null;
+}
+
 export const ARCHIVE_PAGE_SIZE = 30;
 
 export function archivePage(value: string | undefined) {
@@ -353,7 +379,13 @@ export async function getNewsSitemapArticles() {
       ...publicWhere,
       publishedAt: { gte: since },
     },
-    select: { slug: true, title: true, publishedAt: true },
+    select: {
+      slug: true,
+      title: true,
+      publishedAt: true,
+      section: true,
+      isOpinion: true,
+    },
     orderBy: { publishedAt: "desc" },
     take: 1000,
   });

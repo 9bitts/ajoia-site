@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { permanentRedirect, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ColumnistAvatar } from "@/components/ColumnistAvatar";
 import { JsonLd } from "@/components/JsonLd";
@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const columnist = await getColumnistBySlug(slug);
-  if (!columnist) return { title: "Colunista" };
+  if (!columnist) permanentRedirect("/colunistas");
   const page = archivePage((await searchParams).page);
   const path = archivePath(`/colunistas/${columnist.slug}`, page);
   const title = page > 1 ? `${columnist.name} — página ${page}` : columnist.name;
@@ -43,7 +43,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 export default async function ColumnistPage({ params, searchParams }: Props) {
   const { slug } = await params;
   const columnist = await getColumnistBySlug(slug);
-  if (!columnist) notFound();
+  if (!columnist) permanentRedirect("/colunistas");
 
   const requested = archivePage((await searchParams).page);
   const result = await getPublishedPage({ page: requested, authorSlug: columnist.slug });

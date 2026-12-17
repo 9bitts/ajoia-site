@@ -59,6 +59,7 @@ const LEGACY_QUERY_KEYS = new Set([
   "author",
   "p",
   "page_id",
+  "s",
 ]);
 
 export function stripLegacyQuery(search: string) {

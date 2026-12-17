@@ -31,6 +31,7 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/scripts/link-columnist-photos.js ./scripts/link-columnist-photos.js
 COPY --from=builder /app/next.config.ts ./
 COPY --from=builder /app/src/lib/image-loader.ts ./src/lib/image-loader.ts
+COPY --from=builder /app/src/assets/fonts ./src/assets/fonts
 COPY scripts/docker-entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

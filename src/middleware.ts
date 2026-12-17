@@ -97,9 +97,28 @@ export default auth((req) => {
   const slash = pathname.length > 1 && pathname.endsWith("/");
   let target: string | null = null;
 
-  const dated = path.match(/^\/(\d{4})\/(\d{2})\/(\d{2})\/([^/]+)$/);
+  if (
+    path === "/wp-login.php" ||
+    path === "/xmlrpc.php" ||
+    path === "/wp-cron.php" ||
+    path === "/wlwmanifest.xml" ||
+    path.startsWith("/wp-admin") ||
+    path.startsWith("/wp-json") ||
+    path.startsWith("/wp-includes")
+  ) {
+    return withSecurity(new NextResponse(null, { status: 410 }), csp);
+  }
+
+  const dated = path.match(
+    /^\/(\d{4})\/(\d{2})\/(\d{2})\/([^/]+?)(?:\/(?:feed|amp|embed|trackback))?$/
+  );
   if (dated) target = `/artigo/${dated[4]}`;
-  else if (legacyPaths[path]) target = legacyPaths[path];
+  else if (/^\/\d{4}(?:\/\d{2}){0,2}$/.test(path)) target = "/ultimas";
+  else if (path === "/comments/feed" || path === "/comments") target = "/feed.xml";
+  else if (path.startsWith("/wp-content/uploads/")) {
+    const rest = path.slice("/wp-content/uploads/".length);
+    if (rest) target = `/media/wp/${rest}`;
+  } else if (legacyPaths[path]) target = legacyPaths[path];
   else if (path === "/feed") target = "/feed.xml";
   else if (path.startsWith("/author/")) {
     const slug = path.split("/")[2] || "";
