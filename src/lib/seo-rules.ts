@@ -31,31 +31,72 @@ export function fitSearchTitle(headline: string) {
   return fitSearchText(clean, budget);
 }
 
-export function publishSeoError(input: {
+export type PublishGap = {
+  field:
+    | "author"
+    | "title"
+    | "body"
+    | "section"
+    | "opinion"
+    | "seoDescription"
+    | "imageAlt";
+  label: string;
+};
+
+/** O que impede a matéria de ir ao ar. Capa, foto do meio, YouTube e galeria ficam de fora. */
+export function publishGaps(input: {
   status: string;
+  title?: string;
+  bodyText?: string;
   dek: string;
   seoDescription?: string;
   imageAlt: string;
   imageUrl?: string | null;
   section?: string;
   isOpinion?: boolean;
-  allowMissingImage?: boolean;
-}) {
-  if (input.status !== "PUBLISHED") return null;
-  if (!input.imageUrl?.trim() && !input.allowMissingImage) {
-    return "A matéria precisa de foto de capa antes de ir ao ar.";
+  authorId?: string;
+  requireAuthor?: boolean;
+}): PublishGap[] {
+  if (input.status !== "PUBLISHED" && input.status !== "PENDING") return [];
+  const gaps: PublishGap[] = [];
+  if (input.requireAuthor && !input.authorId?.trim()) {
+    gaps.push({ field: "author", label: "Colunista" });
   }
-  if (!input.imageAlt.trim()) {
-    return "Descreva a imagem de capa antes de publicar. Esse texto é o alt da foto.";
+  if (input.title !== undefined && input.title.trim().length < 3) {
+    gaps.push({ field: "title", label: "Título" });
   }
-  if (!(input.seoDescription?.trim() || input.dek.trim())) {
-    return "A descrição no Google precisa estar preenchida antes de publicar.";
+  if (input.bodyText !== undefined && input.bodyText.trim().length < 10) {
+    gaps.push({ field: "body", label: "Texto da matéria" });
   }
-  if (input.section && !isSectionSlug(input.section)) {
-    return "Escolha uma seção.";
+  if (!input.section || !isSectionSlug(input.section)) {
+    gaps.push({ field: "section", label: "Categoria" });
   }
   if (input.section && sectionDefaultsToOpinion(input.section) && !input.isOpinion) {
-    return "Editorial, Opinião e Tema Livre entram marcados como opinião.";
+    gaps.push({ field: "opinion", label: "Marcar como opinião" });
   }
-  return null;
+  if (!(input.seoDescription?.trim() || input.dek.trim())) {
+    gaps.push({ field: "seoDescription", label: "Descrição no Google" });
+  }
+  if (input.imageUrl?.trim() && !input.imageAlt.trim()) {
+    gaps.push({ field: "imageAlt", label: "Descrição da foto de capa" });
+  }
+  return gaps;
+}
+
+export function publishSeoError(input: {
+  status: string;
+  title?: string;
+  bodyText?: string;
+  dek: string;
+  seoDescription?: string;
+  imageAlt: string;
+  imageUrl?: string | null;
+  section?: string;
+  isOpinion?: boolean;
+  authorId?: string;
+  requireAuthor?: boolean;
+}) {
+  const gaps = publishGaps(input);
+  if (!gaps.length) return null;
+  return `Antes de publicar, preencha: ${gaps.map((gap) => gap.label).join(", ")}.`;
 }

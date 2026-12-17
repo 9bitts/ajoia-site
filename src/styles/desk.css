@@ -784,6 +784,10 @@ button.desk-filter {
   color: var(--status-danger);
 }
 
+.desk-checks li[data-alert="true"] {
+  color: #f87171;
+}
+
 .desk-checks li[data-state="later"]::before {
   content: "Depois";
   color: var(--text-dim);

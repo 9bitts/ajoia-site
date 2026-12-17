@@ -10,7 +10,8 @@ import {
   SEO_DESCRIPTION_MIN,
   SEO_TITLE_MAX,
   SEO_TITLE_MIN,
-  publishSeoError,
+  publishGaps,
+  type PublishGap,
 } from "@/lib/seo-rules";
 import {
   SECTIONS,
@@ -116,6 +117,7 @@ export function ArticleForm({
   );
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [publishAttempt, setPublishAttempt] = useState(false);
 
   async function onUpload(file: File) {
     const tooLarge = fileTooLargeMessage(file);
@@ -205,39 +207,33 @@ export function ArticleForm({
       setMessage("");
       return;
     }
-    if (isAdmin && !form.authorId) {
-      setError("Escolha o colunista.");
-      setMessage("");
-      return;
+    const sending = status === "PUBLISHED" || status === "PENDING";
+    if (!sending) {
+      if (form.title.trim().length < 3) {
+        setError("O título precisa ter pelo menos 3 caracteres.");
+        setMessage("");
+        return;
+      }
+      if (editorPlainText(form.body).length < 10) {
+        setError("Escreva o texto da matéria antes de salvar.");
+        setMessage("");
+        return;
+      }
     }
-    if (form.title.trim().length < 3) {
-      setError("O título precisa ter pelo menos 3 caracteres.");
-      setMessage("");
-      return;
-    }
-    if (editorPlainText(form.body).length < 10) {
-      setError("Escreva o texto da matéria antes de salvar.");
-      setMessage("");
-      return;
+    if (sending) {
+      const gaps = publishGaps(gapInput(form, Boolean(isAdmin)));
+      if (gaps.length) {
+        setPublishAttempt(true);
+        setError("");
+        setMessage("");
+        return;
+      }
+      setPublishAttempt(false);
     }
     if (status === "PUBLISHED" && form.principal && form.noindex) {
       setError(
         "A matéria principal entra na capa. Desmarque “Não indexar” para publicar assim.",
       );
-      setMessage("");
-      return;
-    }
-    const seoError = publishSeoError({
-      status,
-      dek: form.dek,
-      seoDescription: form.seoDescription,
-      imageAlt: form.imageAlt,
-      imageUrl: form.imageUrl,
-      section: form.section,
-      isOpinion: form.isOpinion,
-    });
-    if (seoError) {
-      setError(seoError);
       setMessage("");
       return;
     }
@@ -287,6 +283,17 @@ export function ArticleForm({
       router.refresh();
     }
   }
+
+  const gaps = publishAttempt ? publishGaps(gapInput(form, Boolean(isAdmin))) : [];
+  const missing = new Set(gaps.map((gap) => gap.field));
+  const fieldClass = (field: PublishGap["field"], extra = "") =>
+    `mt-2 w-full border bg-black/40 px-4 py-3 text-white outline-none ${
+      missing.has(field) ? "border-red-500" : "border-white/15 focus:border-mist/50"
+    } ${extra}`;
+  const labelClass = (field: PublishGap["field"]) =>
+    `text-[11px] uppercase tracking-[0.16em] ${
+      missing.has(field) ? "text-red-400" : "text-mist-dim"
+    }`;
 
   const statusLabel =
     form.status === "PUBLISHED"
@@ -363,13 +370,11 @@ export function ArticleForm({
       <div className="grid gap-5">
         {isAdmin && (
           <label className="block">
-            <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-              Colunista
-            </span>
+            <span className={labelClass("author")}>Colunista</span>
             <select
               value={form.authorId}
               onChange={(e) => setForm({ ...form, authorId: e.target.value })}
-              className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+              className={fieldClass("author")}
             >
               <option value="">Escolha o colunista</option>
               {columnists.map((columnist) => (
@@ -388,13 +393,11 @@ export function ArticleForm({
         )}
 
         <label className="block">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-            Título
-          </span>
+          <span className={labelClass("title")}>Título</span>
           <input
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+            className={fieldClass("title")}
           />
           <FieldLength
             value={`${fitSearchTitle(form.seoTitle.trim() || form.title.trim())}${SEARCH_TITLE_SUFFIX}`}
@@ -404,6 +407,7 @@ export function ArticleForm({
         </label>
 
         <SectionPicker
+          invalid={missing.has("section")}
           value={form.section}
           onChange={(section) =>
             setForm({
@@ -466,6 +470,7 @@ export function ArticleForm({
         )}
 
         <BodyField
+          invalid={missing.has("body")}
           value={form.body}
           onChange={(body) => setForm({ ...form, body })}
           title={form.title}
@@ -477,6 +482,7 @@ export function ArticleForm({
         <div>
           <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
             Imagem de capa
+            <span className="ml-2 normal-case tracking-normal text-mist-dim">opcional</span>
           </p>
           <div className="mt-2">
             <ImagePrepNote kind="cover" />
@@ -611,17 +617,15 @@ export function ArticleForm({
         </div>
 
         <label className="block">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
-            Descrição da imagem (alt)
-          </span>
+          <span className={labelClass("imageAlt")}>Descrição da imagem (alt)</span>
           <input
             value={form.imageAlt}
             onChange={(e) => setForm({ ...form, imageAlt: e.target.value })}
-            className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+            className={fieldClass("imageAlt")}
           />
-          <p className="mt-2 text-xs text-mist-dim">
-            Obrigatória para publicar, junto com a foto. Aparece em fonte pequena
-            abaixo da capa. Se o texto for igual ao título, não se repete.
+          <p className={`mt-2 text-xs ${missing.has("imageAlt") ? "text-red-400" : "text-mist-dim"}`}>
+            Só entra na conta se houver capa. Aparece em fonte pequena abaixo da
+            foto. Se o texto for igual ao título, não se repete.
           </p>
         </label>
 
@@ -667,7 +671,7 @@ export function ArticleForm({
             />
           </label>
           <label className="block">
-            <span className="text-xs text-mist-muted">
+            <span className={`text-xs ${missing.has("seoDescription") ? "text-red-400" : "text-mist-muted"}`}>
               Descrição no Google
             </span>
             <p className="mt-1 text-xs text-mist-dim">
@@ -681,7 +685,7 @@ export function ArticleForm({
                 setForm({ ...form, seoDescription: e.target.value })
               }
               rows={3}
-              className="mt-2 w-full border border-white/15 bg-black/40 px-4 py-3 text-white outline-none focus:border-mist/50"
+              className={fieldClass("seoDescription")}
             />
             <FieldLength
               value={fitSearchText(
@@ -692,7 +696,11 @@ export function ArticleForm({
               max={SEO_DESCRIPTION_MAX}
             />
           </label>
-          <label className="flex items-start gap-2 text-sm text-mist-muted">
+          <label
+            className={`flex items-start gap-2 text-sm ${
+              missing.has("opinion") ? "text-red-400" : "text-mist-muted"
+            }`}
+          >
             <input
               type="checkbox"
               className="mt-1"
@@ -757,9 +765,28 @@ export function ArticleForm({
         )}
       </div>
 
-      <PublishChecklist form={form} initial={initial} circulation={circulation} />
+      <PublishChecklist
+        form={form}
+        initial={initial}
+        circulation={circulation}
+        isAdmin={Boolean(isAdmin)}
+        alert={publishAttempt}
+      />
 
-      {error && <p className="text-sm text-red-300">{error}</p>}
+      {gaps.length > 0 && (
+        <div className="border border-red-500/50 bg-red-500/10 px-4 py-3">
+          <p className="text-sm font-semibold text-red-400">
+            Ainda falta preencher:
+          </p>
+          <ul className="mt-2 space-y-1 text-sm text-red-400">
+            {gaps.map((gap) => (
+              <li key={gap.field}>{gap.label}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {error && <p className="text-sm text-red-400">{error}</p>}
       {message && <p className="text-sm text-emerald-300">{message}</p>}
 
       <div className="flex flex-wrap gap-3 border-t border-white/10 pt-6">
@@ -774,7 +801,7 @@ export function ArticleForm({
         {isAdmin ? (
           <button
             type="button"
-            disabled={saving || uploading || publishBlocked(form, initial)}
+            disabled={saving || uploading}
             onClick={() => void onSubmit("PUBLISHED")}
             className="btn-primary text-xs uppercase tracking-[0.14em] disabled:opacity-50"
           >
@@ -804,51 +831,68 @@ export function ArticleForm({
   );
 }
 
-function publishBlocked(form: ArticleFormValues, initial: ArticleFormValues) {
-  return publishChecklist(form, null, initial).some((item) => item.block && item.state === "gap");
-}
-
-function legacyWithoutCover(initial: ArticleFormValues) {
-  return initial.status === "PUBLISHED" && !initial.imageUrl;
+function gapInput(form: ArticleFormValues, isAdmin: boolean) {
+  return {
+    status: "PUBLISHED" as const,
+    title: form.title,
+    bodyText: editorPlainText(form.body),
+    dek: form.dek,
+    seoDescription: form.seoDescription,
+    imageAlt: form.imageAlt,
+    imageUrl: form.imageUrl,
+    section: form.section,
+    isOpinion: form.isOpinion,
+    authorId: form.authorId,
+    requireAuthor: isAdmin,
+  };
 }
 
 function publishChecklist(
   form: ArticleFormValues,
   circulation: Circulation | null,
-  initial: ArticleFormValues
+  isAdmin: boolean
 ): CheckItem[] {
-  const opinionSection = sectionDefaultsToOpinion(form.section);
+  const missing = new Set(publishGaps(gapInput(form, isAdmin)).map((gap) => gap.field));
   const sectionOk = isSectionSlug(form.section);
-  const missingCover = !form.imageUrl;
   const items: CheckItem[] = [
+    { state: missing.has("title") ? "gap" : "ready", label: "Título", block: true },
+    { state: missing.has("body") ? "gap" : "ready", label: "Texto da matéria", block: true },
     {
-      state: missingCover ? "gap" : "ready",
-      label: "Foto de capa",
-      block: missingCover && !legacyWithoutCover(initial),
-    },
-    {
-      state: form.imageAlt.trim() ? "ready" : "gap",
-      label: "Descrição da foto",
+      state: missing.has("section") ? "gap" : "ready",
+      label: sectionOk ? `Categoria ${sectionLabel(form.section)}` : "Categoria",
       block: true,
     },
     {
-      state: form.seoDescription.trim() || form.dek.trim() ? "ready" : "gap",
+      state: missing.has("seoDescription") ? "gap" : "ready",
       label: "Descrição no Google",
       block: true,
     },
-    {
-      state: sectionOk ? "ready" : "gap",
-      label: sectionOk ? `Seção ${sectionLabel(form.section)}` : "Seção",
-      block: true,
-    },
-    opinionSection && !form.isOpinion
-      ? { state: "gap", label: "Marque como opinião", block: true }
-      : {
-          state: "ready",
-          label: form.isOpinion ? "Marcada como opinião" : "Entra como notícia",
-          block: false,
-        },
   ];
+  if (isAdmin) {
+    items.unshift({
+      state: missing.has("author") ? "gap" : "ready",
+      label: "Colunista",
+      block: true,
+    });
+  }
+  if (form.imageUrl) {
+    items.push({
+      state: missing.has("imageAlt") ? "gap" : "ready",
+      label: "Descrição da foto de capa",
+      block: true,
+    });
+  }
+  if (sectionDefaultsToOpinion(form.section) || form.isOpinion) {
+    items.push(
+      missing.has("opinion")
+        ? { state: "gap", label: "Marcar como opinião", block: true }
+        : {
+            state: "ready",
+            label: form.isOpinion ? "Marcada como opinião" : "Entra como notícia",
+            block: false,
+          }
+    );
+  }
 
   if (form.status === "PUBLISHED" && circulation) {
     items.push({
@@ -879,14 +923,17 @@ function publishChecklist(
 
 function PublishChecklist({
   form,
-  initial,
   circulation,
+  isAdmin,
+  alert,
 }: {
   form: ArticleFormValues;
   initial: ArticleFormValues;
   circulation: Circulation | null;
+  isAdmin: boolean;
+  alert: boolean;
 }) {
-  const items = publishChecklist(form, circulation, initial);
+  const items = publishChecklist(form, circulation, isAdmin);
   return (
     <div>
       <p className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
@@ -894,7 +941,11 @@ function PublishChecklist({
       </p>
       <ul className="desk-checks">
         {items.map((item) => (
-          <li key={item.label} data-state={item.state}>
+          <li
+            key={item.label}
+            data-state={item.state}
+            data-alert={alert && item.block && item.state === "gap" ? "true" : undefined}
+          >
             {item.label}
           </li>
         ))}
@@ -948,9 +999,11 @@ function sectionLabel(slug: string) {
 function SectionPicker({
   value,
   onChange,
+  invalid = false,
 }: {
   value: string;
   onChange: (section: string) => void;
+  invalid?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -978,7 +1031,11 @@ function SectionPicker({
 
   return (
     <div ref={rootRef} className="relative">
-      <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">
+      <span
+        className={`text-[11px] uppercase tracking-[0.16em] ${
+          invalid ? "text-red-400" : "text-mist-dim"
+        }`}
+      >
         Categoria principal
       </span>
       <button
@@ -987,7 +1044,9 @@ function SectionPicker({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((current) => !current)}
-        className="mt-2 flex w-full items-center justify-between border border-white/15 bg-black/40 px-4 py-3 text-left text-white outline-none focus:border-mist/50"
+        className={`mt-2 flex w-full items-center justify-between border bg-black/40 px-4 py-3 text-left text-white outline-none ${
+          invalid ? "border-red-500" : "border-white/15 focus:border-mist/50"
+        }`}
       >
         <span>{sectionLabel(value)}</span>
         <span aria-hidden className="text-xs text-mist-dim">

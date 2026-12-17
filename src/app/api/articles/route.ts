@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { resolveArticleAuthor } from "@/lib/article-author";
 import { articleInputError, articleInputSchema, articleSeoData, principalConflict } from "@/lib/article-input";
+import { editorPlainText } from "@/lib/article-editor-html";
 import { sanitizeStoredBody } from "@/lib/article-html";
 import { syncArticleSurfaces } from "@/lib/article-publish";
 import { recordAudit } from "@/lib/audit";
@@ -87,12 +88,16 @@ export async function POST(req: Request) {
 
   const seoError = publishSeoError({
     status: resolved.status,
+    title: data.title,
+    bodyText: editorPlainText(data.body),
     dek: data.dek,
     seoDescription: data.seoDescription,
     imageAlt: data.imageAlt,
     imageUrl: data.imageUrl,
     section: data.section,
     isOpinion: data.isOpinion,
+    authorId: data.authorId,
+    requireAuthor: session.user.role === "ADMIN",
   });
   if (seoError) {
     return NextResponse.json({ error: seoError }, { status: 400 });

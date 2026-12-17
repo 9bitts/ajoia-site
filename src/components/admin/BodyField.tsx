@@ -213,6 +213,7 @@ export function BodyField({
   dek = "",
   imageUrl = null,
   imageAlt = "",
+  invalid = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -220,6 +221,7 @@ export function BodyField({
   dek?: string;
   imageUrl?: string | null;
   imageAlt?: string;
+  invalid?: boolean;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -565,7 +567,13 @@ export function BodyField({
   return (
     <div ref={wrapRef}>
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <span className="text-[11px] uppercase tracking-[0.16em] text-mist-dim">Texto</span>
+        <span
+          className={`text-[11px] uppercase tracking-[0.16em] ${
+            invalid ? "text-red-400" : "text-mist-dim"
+          }`}
+        >
+          Texto
+        </span>
         <button
           type="button"
           onMouseDown={(event) => event.preventDefault()}
@@ -652,7 +660,9 @@ export function BodyField({
       </p>
       <div
         ref={editorRef}
-        className="body-editor prose-ajoia mt-2 max-h-[70vh] min-h-[22rem] overflow-y-auto border border-white/15 bg-[var(--bg)] px-4 py-3 outline-none focus:border-mist/50"
+        className={`body-editor prose-ajoia mt-2 max-h-[70vh] min-h-[22rem] overflow-y-auto border bg-[var(--bg)] px-4 py-3 outline-none ${
+          invalid ? "border-red-500" : "border-white/15 focus:border-mist/50"
+        }`}
         contentEditable
         role="textbox"
         aria-multiline="true"
