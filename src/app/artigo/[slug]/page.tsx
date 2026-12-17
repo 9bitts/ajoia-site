@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { AdSlot, AdStack } from "@/components/AdSlot";
 import { ArticleAnalytics } from "@/components/ArticleAnalytics";
+import { ArticleListen } from "@/components/ArticleListen";
 import { ArticleShare } from "@/components/ArticleShare";
 import { JsonLd } from "@/components/JsonLd";
 import { sidebarAds } from "@/data/ads";
@@ -118,6 +119,11 @@ export default async function ArticlePage({ params }: Props) {
               </div>
               <ArticleShare title={article.title} url={shareUrl} />
             </div>
+            <ArticleListen
+              title={article.title}
+              subtitle={article.subtitle}
+              html={article.html || article.body.join("\n\n")}
+            />
           </header>
 
           <figure className="mt-8">
