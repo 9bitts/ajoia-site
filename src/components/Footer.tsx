@@ -6,6 +6,7 @@ import {
   footerInstitucional,
   footerLivraria,
   footerSupport,
+  livrariaPublic,
   navSections,
   sectionHref,
   siteConfig,
@@ -86,9 +87,11 @@ export function Footer() {
           <Column title="Seções" links={sections} />
         </div>
 
-        <div className="lg:col-span-1">
-          <Column title="Livraria, AJOIA Brasil" titleHref="/livraria" links={footerLivraria} />
-        </div>
+        {livrariaPublic && (
+          <div className="lg:col-span-1">
+            <Column title="Livraria, AJOIA Brasil" titleHref="/livraria" links={footerLivraria} />
+          </div>
+        )}
 
         {footerSupport.length > 0 && (
           <div className="lg:col-span-2">

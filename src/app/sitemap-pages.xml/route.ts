@@ -1,5 +1,5 @@
 import { getColumnists } from "@/lib/articles";
-import { navSections, institutionalLinks, sectionHref } from "@/data/site";
+import { navSections, institutionalLinks, livrariaPublic, sectionHref } from "@/data/site";
 import { absoluteUrl } from "@/lib/site-url";
 import { listStoreSitemapPaths } from "@/lib/store";
 import { urlSet, xmlResponse } from "@/lib/xml";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const [columnists, storePaths] = await Promise.all([
     getColumnists(),
-    listStoreSitemapPaths(),
+    livrariaPublic ? listStoreSitemapPaths() : Promise.resolve([]),
   ]);
   const paths = [
     ...new Set([

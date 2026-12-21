@@ -65,6 +65,9 @@ export const footerLivraria = [{ href: "/colunistas", label: "Autores" }] as con
 /** Mídia kit fica fora do menu, do topo e do rodapé até a reabertura. */
 export const mediaKitPublic = false;
 
+/** Livraria fora do site até o acervo entrar à venda. O link de acesso continua. */
+export const livrariaPublic = false;
+
 const footerSupportAll = [{ href: "/midia-kit", label: "Mídia Kit" }] as const;
 
 export const footerSupport = mediaKitPublic ? footerSupportAll : [];
