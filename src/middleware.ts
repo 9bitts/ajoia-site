@@ -2,16 +2,6 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/auth.config";
 import { legacyAuthorPath, legacyAuthorPaths, stripLegacyQuery } from "@/lib/legacy-authors";
-import {
-  STORE_PREVIEW_COOKIE,
-  STORE_PREVIEW_QUERY,
-  isStorefrontApi,
-  isStorefrontPath,
-  samePreviewSecret,
-  storePreviewToken,
-  storeStaffRole,
-  storefrontIsPublic,
-} from "@/lib/store-preview";
 
 const { auth } = NextAuth(authConfig);
 
@@ -205,37 +195,6 @@ export default auth((req) => {
           NextResponse.redirect(new URL("/admin/livraria", req.nextUrl)),
           csp,
         );
-      }
-    }
-  }
-
-  if (!storefrontIsPublic()) {
-    const previewPage = isStorefrontPath(path);
-    const previewApi = isStorefrontApi(path, req.method);
-    if (previewPage || previewApi) {
-      const expected = storePreviewToken();
-      const queryToken = req.nextUrl.searchParams.get(STORE_PREVIEW_QUERY) || "";
-      const cookieToken = req.cookies.get(STORE_PREVIEW_COOKIE)?.value || "";
-      const staff = storeStaffRole(req.auth?.user?.role);
-      if (previewPage && expected && samePreviewSecret(queryToken, expected)) {
-        const dest = req.nextUrl.clone();
-        dest.searchParams.delete(STORE_PREVIEW_QUERY);
-        const opened = NextResponse.redirect(dest);
-        opened.cookies.set(STORE_PREVIEW_COOKIE, expected, {
-          httpOnly: true,
-          sameSite: "lax",
-          path: "/",
-          secure: process.env.NODE_ENV === "production",
-          maxAge: 60 * 60 * 24 * 30,
-        });
-        return withSecurity(opened, csp);
-      }
-      const allowed = staff || (expected && samePreviewSecret(cookieToken, expected));
-      if (!allowed) {
-        if (previewApi) {
-          return withSecurity(NextResponse.json({ error: "Não encontrado." }, { status: 404 }), csp);
-        }
-        return withSecurity(new NextResponse("Não encontrado.", { status: 404 }), csp);
       }
     }
   }
