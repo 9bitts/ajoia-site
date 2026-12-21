@@ -249,7 +249,7 @@ export function StoreItemForm({
       </label>
       <label className="block text-sm text-mist-muted">
         Sinopse
-        <textarea name="synopsis" rows={3} defaultValue={initial?.synopsis || ""} className={`${field} mt-2`} />
+        <textarea name="synopsis" rows={4} maxLength={600} defaultValue={initial?.synopsis || ""} className={`${field} mt-2`} />
       </label>
       <label className="block text-sm text-mist-muted">
         Descrição e características
@@ -402,7 +402,7 @@ export function StoreItemForm({
           {kind === "LIVRO" && (
             <label className="block text-sm text-mist-muted">
               ISBN-13
-              <input name="isbn13" required defaultValue={initial?.isbn13 || ""} placeholder="9786550000000" className={`${field} mt-2`} />
+              <input name="isbn13" defaultValue={initial?.isbn13 || ""} placeholder="9786550000000" className={`${field} mt-2`} />
             </label>
           )}
           <label className="block text-sm text-mist-muted">

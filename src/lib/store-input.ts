@@ -201,7 +201,7 @@ export function parseStoreItem(
     kind,
     name,
     slug: text(body.slug, 80),
-    synopsis: text(body.synopsis, 300),
+    synopsis: text(body.synopsis, 600),
     description: text(body.description, 8000),
     priceCents: format === "DIGITAL" ? digitalPriceCents || priceCents : priceCents,
     stock,
@@ -246,9 +246,11 @@ export function parseStoreItem(
   }
   if (kind === "LIVRO") {
     const isbn = text(body.isbn13, 20);
-    const isbnProblem = isbn13Error(isbn);
-    if (isbnProblem) return { error: isbnProblem };
-    data.isbn13 = isbnDigits(isbn);
+    if (isbn) {
+      const isbnProblem = isbn13Error(isbn);
+      if (isbnProblem) return { error: isbnProblem };
+      data.isbn13 = isbnDigits(isbn);
+    }
     if (!data.authors) return { error: "Informe o autor do livro." };
   }
   if (kind === "DOCUMENTARIO") data.runtimeMinutes = runtime;
@@ -257,6 +259,7 @@ export function parseStoreItem(
     if (!authorId) return { error: "Escolha o associado que recebe a venda." };
     if (!data.synopsis) return { error: "A sinopse é necessária para publicar." };
     if (!coverUrl) return { error: "A capa é necessária para publicar." };
+    if (kind === "LIVRO" && !data.isbn13) return { error: "O ISBN é necessário para publicar." };
     if ((kind === "LIVRO" || kind === "REVISTA") && physical && !libraryRecord) {
       return { error: "Informe o registro na Biblioteca Nacional antes de publicar." };
     }

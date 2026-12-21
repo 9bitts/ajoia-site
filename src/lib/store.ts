@@ -92,6 +92,7 @@ export async function listPublishedHome() {
       take: 12,
     }),
     prisma.storeCategory.findMany({
+      where: { items: { some: { status: "PUBLISHED" } } },
       orderBy: [{ position: "asc" }, { name: "asc" }],
     }),
   ]);

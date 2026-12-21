@@ -15,6 +15,7 @@ const authors = [
   { slug: "lena-brandao", name: "Lena Brandão", state: "MG" },
   { slug: "luis-goes", name: "Luis Góes", state: "MG" },
   { slug: "professor-borto", name: "Professor Borto", state: "RS" },
+  { slug: "ray-cunha", name: "Ray Cunha", state: "DF" },
 ] as const;
 
 const bands: Array<{ service: "PAC" | "SEDEX"; maxGrams: number; sameStateCents: number; otherStateCents: number }> = [
