@@ -35,13 +35,25 @@ export function StoreItemCard({ item }: { item: CardItem }) {
         {item.name}
       </h2>
       <p className="mt-2 text-sm text-[var(--text)]">
-        {promoActive(item) && item.format !== "DIGITAL" && (
-          <span className="mr-2 text-mist-dim line-through">{formatCents(item.priceCents)}</span>
+        {item.status === "DRAFT" && !(item.format === "DIGITAL" ? item.digitalPriceCents || item.priceCents : item.priceCents) ? (
+          "Preço a confirmar"
+        ) : (
+          <>
+            {promoActive(item) && item.format !== "DIGITAL" && (
+              <span className="mr-2 text-mist-dim line-through">{formatCents(item.priceCents)}</span>
+            )}
+            {formatCents(item.format === "DIGITAL" ? item.digitalPriceCents || item.priceCents : physicalPrice(item))}
+          </>
         )}
-        {formatCents(item.format === "DIGITAL" ? item.digitalPriceCents || item.priceCents : physicalPrice(item))}
       </p>
       <p className="mt-1 text-xs text-mist-muted">
-        {item.format === "DIGITAL" ? "Arquivo digital" : item.isCombo ? "Combo" : stockLabel(item.stock)}
+        {item.status === "DRAFT"
+          ? "Em cadastro"
+          : item.format === "DIGITAL"
+            ? "Arquivo digital"
+            : item.isCombo
+              ? "Combo"
+              : stockLabel(item.stock)}
       </p>
     </Link>
   );

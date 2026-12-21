@@ -1,6 +1,11 @@
+import { livrariaPublic } from "@/data/site";
 import { prisma } from "@/lib/db";
 import { uniqueSlug } from "@/lib/slug";
 import type { ComboPartInput, StoreItemInput } from "@/lib/store-input";
+
+function catalogWhere() {
+  return livrariaPublic ? { status: "PUBLISHED" as const } : {};
+}
 
 const categoryPick = { slug: true, name: true } as const;
 
@@ -72,12 +77,13 @@ export async function uniqueCategorySlug(base: string, ignoreId?: string) {
 
 export async function getPublishedBySlug(slug: string) {
   return prisma.storeItem.findFirst({
-    where: { slug, status: "PUBLISHED" },
+    where: { slug, ...catalogWhere() },
     include: itemInclude,
   });
 }
 
 export async function listPublishedHome() {
+  const visible = catalogWhere();
   const [featured, recent, categories] = await Promise.all([
     prisma.storeItem.findMany({
       where: { status: "PUBLISHED", featured: true },
@@ -86,13 +92,13 @@ export async function listPublishedHome() {
       take: 8,
     }),
     prisma.storeItem.findMany({
-      where: { status: "PUBLISHED" },
+      where: visible,
       include: itemInclude,
-      orderBy: { createdAt: "desc" },
-      take: 12,
+      orderBy: livrariaPublic ? { createdAt: "desc" } : { name: "asc" },
+      take: livrariaPublic ? 12 : 200,
     }),
     prisma.storeCategory.findMany({
-      where: { items: { some: { status: "PUBLISHED" } } },
+      where: { items: { some: visible } },
       orderBy: [{ position: "asc" }, { name: "asc" }],
     }),
   ]);
@@ -104,7 +110,7 @@ export async function getCategoryBySlug(slug: string) {
     where: { slug },
     include: {
       items: {
-        where: { status: "PUBLISHED" },
+        where: catalogWhere(),
         include: itemInclude,
         orderBy: { name: "asc" },
       },
@@ -118,7 +124,7 @@ export async function searchPublished(q: string) {
   const isbn = term.replace(/\D/g, "");
   return prisma.storeItem.findMany({
     where: {
-      status: "PUBLISHED",
+      ...catalogWhere(),
       OR: [
         { name: { contains: term, mode: "insensitive" } },
         { authors: { contains: term, mode: "insensitive" } },

@@ -112,24 +112,37 @@ export default async function ItemPage({ params }: Props) {
           <p className="mt-2 text-[11px] uppercase tracking-[0.16em] text-mist-dim">{kindLabel[item.kind]}</p>
           {item.synopsis && <p className="mt-4 max-w-xl text-lg leading-relaxed text-mist-muted">{item.synopsis}</p>}
           <div className="mt-6 space-y-4">
-            {formats.includes("IMPRESSO") && (
+            {item.status !== "PUBLISHED" ? (
               <div>
-                {onPromo && <p className="text-sm text-mist-dim line-through">{formatCents(item.priceCents)}</p>}
-                <p className="font-display text-3xl text-[var(--text)]">{formatCents(sale)}</p>
-                <p className="mt-1 text-sm text-mist-muted">Impresso · {stockLabel(printedStock)}</p>
-                <div className="mt-3">
-                  <AddToCartButton slug={item.slug} stock={printedStock} format="IMPRESSO" label="Comprar impresso" />
-                </div>
+                <p className="font-display text-3xl text-[var(--text)]">
+                  {(item.format === "DIGITAL" ? item.digitalPriceCents || item.priceCents : sale)
+                    ? formatCents(item.format === "DIGITAL" ? item.digitalPriceCents || item.priceCents : sale)
+                    : "Preço a confirmar"}
+                </p>
+                <p className="mt-1 text-sm text-mist-muted">Em cadastro · ainda não está à venda</p>
               </div>
-            )}
-            {formats.includes("DIGITAL") && item.digitalPriceCents != null && (
-              <div>
-                <p className="font-display text-3xl text-[var(--text)]">{formatCents(item.digitalPriceCents)}</p>
-                <p className="mt-1 text-sm text-mist-muted">Arquivo digital · liberado depois do pagamento</p>
-                <div className="mt-3">
-                  <AddToCartButton slug={item.slug} stock={99} format="DIGITAL" label="Comprar digital" />
-                </div>
-              </div>
+            ) : (
+              <>
+                {formats.includes("IMPRESSO") && (
+                  <div>
+                    {onPromo && <p className="text-sm text-mist-dim line-through">{formatCents(item.priceCents)}</p>}
+                    <p className="font-display text-3xl text-[var(--text)]">{formatCents(sale)}</p>
+                    <p className="mt-1 text-sm text-mist-muted">Impresso · {stockLabel(printedStock)}</p>
+                    <div className="mt-3">
+                      <AddToCartButton slug={item.slug} stock={printedStock} format="IMPRESSO" label="Comprar impresso" />
+                    </div>
+                  </div>
+                )}
+                {formats.includes("DIGITAL") && item.digitalPriceCents != null && (
+                  <div>
+                    <p className="font-display text-3xl text-[var(--text)]">{formatCents(item.digitalPriceCents)}</p>
+                    <p className="mt-1 text-sm text-mist-muted">Arquivo digital · liberado depois do pagamento</p>
+                    <div className="mt-3">
+                      <AddToCartButton slug={item.slug} stock={99} format="DIGITAL" label="Comprar digital" />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
           {facts.length > 0 && (

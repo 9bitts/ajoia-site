@@ -53,7 +53,7 @@ export default async function BuscaPage({ searchParams }: Props) {
           ))}
         </div>
       ) : (
-        <p className="mt-8 text-sm text-mist-muted">Nenhum item publicado para “{q}”.</p>
+        <p className="mt-8 text-sm text-mist-muted">Nenhum item para “{q}”.</p>
       )}
     </div>
   );

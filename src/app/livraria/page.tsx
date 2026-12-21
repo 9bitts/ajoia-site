@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SacolaLink } from "@/components/store/AddToCartButton";
 import { StoreItemCard } from "@/components/store/StoreItemCard";
+import { livrariaPublic } from "@/data/site";
 import { pageMetadata } from "@/lib/seo";
 import { listPublishedHome } from "@/lib/store";
 
@@ -69,7 +70,7 @@ export default async function LivrariaPage() {
       )}
 
       <section className="mt-14">
-        <h2 className="font-display text-3xl text-[var(--text)]">Novidades</h2>
+        <h2 className="font-display text-3xl text-[var(--text)]">{livrariaPublic ? "Novidades" : "Acervo"}</h2>
         {recent.length > 0 ? (
           <div className="mt-6 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {recent.map((item) => (

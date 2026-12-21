@@ -41,7 +41,7 @@ export default async function CategoriaPage({ params }: Props) {
           ))}
         </div>
       ) : (
-        <p className="mt-8 text-sm text-mist-muted">Nenhum item publicado nesta categoria.</p>
+        <p className="mt-8 text-sm text-mist-muted">Nenhum item nesta categoria.</p>
       )}
     </div>
   );
