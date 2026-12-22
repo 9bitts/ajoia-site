@@ -62,7 +62,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-export function AssociateInviteForm({ token }: { token: string }) {
+export function AssociateInviteForm() {
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
   const [loading, setLoading] = useState(false);
@@ -73,7 +73,7 @@ export function AssociateInviteForm({ token }: { token: string }) {
     setLoading(true);
     setError("");
     const form = event.currentTarget;
-    const res = await fetch(`/api/convite/${token}`, { method: "POST", body: new FormData(form) });
+    const res = await fetch("/api/convite", { method: "POST", body: new FormData(form) });
     const json = await res.json().catch(() => ({}));
     setLoading(false);
     if (!res.ok) {
@@ -130,8 +130,8 @@ export function AssociateInviteForm({ token }: { token: string }) {
         <Field label="Registro profissional" hint="Quando houver.">
           <input name="professionalRegistry" className={control} />
         </Field>
-        <Field label="Entidade do registro">
-          <input name="registryEntity" required minLength={2} className={control} />
+        <Field label="Entidade do registro" hint="Opcional.">
+          <input name="registryEntity" className={control} />
         </Field>
         <Field label="Endereço completo de residência" wide>
           <textarea name="address" required minLength={8} rows={3} className={control} />
@@ -163,8 +163,8 @@ export function AssociateInviteForm({ token }: { token: string }) {
         <Field label="Foto 3x4 da carteira" hint="JPG, PNG ou WebP, até 20 MB.">
           <FilePick name="photoCard" required accept="image/jpeg,image/png,image/webp" />
         </Field>
-        <Field label="Foto para a página de colunista" hint="Fica só na ficha interna. JPG, PNG ou WebP, até 20 MB.">
-          <FilePick name="photoColumn" required accept="image/jpeg,image/png,image/webp" />
+        <Field label="Foto para a página de colunista" hint="Opcional. Fica só na ficha interna. JPG, PNG ou WebP, até 20 MB.">
+          <FilePick name="photoColumn" accept="image/jpeg,image/png,image/webp" />
         </Field>
         <Field label="Documento com foto e CPF" hint="JPG, PNG, WebP ou PDF, até 12 MB.">
           <FilePick name="identityDocument" required accept="image/jpeg,image/png,image/webp,application/pdf" />
@@ -175,11 +175,11 @@ export function AssociateInviteForm({ token }: { token: string }) {
       </Section>
 
       <Section title="Atuação">
-        <Field label="Veículos de comunicação e mídias próprias" hint="Se não houver, escreva isso." wide>
-          <textarea name="outlets" required minLength={2} rows={3} className={control} />
+        <Field label="Veículos de comunicação e mídias próprias" hint="Opcional." wide>
+          <textarea name="outlets" rows={3} className={control} />
         </Field>
-        <Field label="Perfil nas redes sociais" hint="Se não houver, escreva isso." wide>
-          <textarea name="socialProfiles" required minLength={2} rows={3} className={control} />
+        <Field label="Perfil nas redes sociais" hint="Opcional." wide>
+          <textarea name="socialProfiles" rows={3} className={control} />
         </Field>
         <Field label="Veículos em que atua" hint="Opcional." wide>
           <textarea name="activeOutlets" rows={3} className={control} />
@@ -191,8 +191,9 @@ export function AssociateInviteForm({ token }: { token: string }) {
         <TurnstileField />
       </div>
       <p className="associate-footnote">
-        CPF, filiação, endereço, fotos e documentos ficam na ficha interna da associação. Este
-        envio não publica perfil nem cria conta de colunista.
+        Informações e dados sujeitos à análise da Ajoia.
+        <br />
+        Todos os seus dados são protegidos e estão sob sigilo.
       </p>
       {error ? <p className="associate-error">{error}</p> : null}
       <button type="submit" disabled={loading} className="btn-primary associate-submit text-xs uppercase tracking-[0.14em] disabled:opacity-50">

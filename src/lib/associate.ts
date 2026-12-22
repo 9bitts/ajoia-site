@@ -147,7 +147,6 @@ export function parseAssociateFields(form: FormData): { data: AssociateDraft } |
   if (!maritalSet.has(maritalStatus)) return { error: "Escolha o estado civil." };
   if (!birthDate) return { error: "Informe a data de nascimento. O associado precisa ter 18 anos." };
   if (profession.length < 2) return { error: "Informe a profissão." };
-  if (registryEntity.length < 2) return { error: "Informe a entidade do registro." };
   if (address.length < 8) return { error: "Informe o endereço completo." };
   if (parentage.length < 5) return { error: "Informe a filiação." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Informe um e-mail válido." };
@@ -155,10 +154,6 @@ export function parseAssociateFields(form: FormData): { data: AssociateDraft } |
     return { error: "A minibio pode ter no máximo 250 caracteres, contando os espaços." };
   }
   if (bio.length < 10) return { error: "A minibio precisa ter pelo menos 10 caracteres." };
-  if (outlets.length < 2) return { error: "Informe os veículos e as mídias. Se não houver, escreva isso." };
-  if (socialProfiles.length < 2) {
-    return { error: "Informe as redes sociais. Se não houver, escreva isso." };
-  }
 
   return {
     data: {
@@ -230,18 +225,18 @@ export function associateChecklist(input: {
     { label: "Data de nascimento", filled: Boolean(input.birthDate), optional: false },
     { label: "Profissão", filled: hasText(input.profession), optional: false },
     { label: "Registro profissional", filled: hasText(input.professionalRegistry), optional: true },
-    { label: "Entidade do registro", filled: hasText(input.registryEntity), optional: false },
+    { label: "Entidade do registro", filled: hasText(input.registryEntity), optional: true },
     { label: "Endereço", filled: hasText(input.address), optional: false },
     { label: "Filiação", filled: hasText(input.parentage), optional: false },
     { label: "Documento de identidade", filled: hasText(input.identityNumber), optional: true },
     { label: "E-mail", filled: hasText(input.email), optional: true },
     { label: "Minibio", filled: hasText(input.bio), optional: true },
     { label: "Foto 3x4", filled: hasText(input.photoCardKey), optional: true },
-    { label: "Foto de colunista", filled: hasText(input.photoColumnKey), optional: !input.columnist },
+    { label: "Foto de colunista", filled: hasText(input.photoColumnKey), optional: true },
     { label: "Foto do documento", filled: hasIdentity, optional: false },
     { label: "Cópia do registro profissional", filled: hasText(input.registryDocumentKey), optional: true },
-    { label: "Veículos e mídias próprias", filled: hasText(input.outlets), optional: false },
-    { label: "Redes sociais", filled: hasText(input.socialProfiles), optional: false },
+    { label: "Veículos e mídias próprias", filled: hasText(input.outlets), optional: true },
+    { label: "Redes sociais", filled: hasText(input.socialProfiles), optional: true },
     { label: "Veículos em que atua", filled: hasText(input.activeOutlets), optional: true },
   ];
 }

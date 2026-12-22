@@ -7,7 +7,6 @@ import {
   associateChecklist,
   associateGapCount,
   associateStatusLabel,
-  inviteIsOpen,
   rosterFilters,
 } from "@/lib/associate";
 import { associateDeskOpen } from "@/lib/associate-gate";
@@ -22,14 +21,6 @@ const statusFilters = [
   { value: "RECEIVED", label: "Recebidos" },
   { value: "REFUSED", label: "Recusados" },
 ] as const;
-
-function dayLabel(date: Date | null) {
-  if (!date) return "Sem prazo";
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeZone: "America/Sao_Paulo",
-  }).format(date);
-}
 
 function listHref(categoria: string, status: string, extra: Record<string, string> = {}) {
   const query = new URLSearchParams();
@@ -83,11 +74,7 @@ export default async function AssociatesAdminPage({
   const marca = ["falecido", "cancelado", "licenciado"].includes(query.marca || "") ? query.marca || "" : "";
   const extra = { q, lacuna: lacuna ? "1" : "", coluna, marca };
 
-  const [invites, applications, waiting, columnistsWithoutFile, grouped] = await Promise.all([
-    prisma.associateInvite.findMany({
-      orderBy: { createdAt: "desc" },
-      include: { _count: { select: { applications: true } } },
-    }),
+  const [applications, waiting, columnistsWithoutFile, grouped] = await Promise.all([
     prisma.associateApplication.findMany({
       where: {
         ...(status ? { status } : {}),
@@ -194,19 +181,9 @@ export default async function AssociatesAdminPage({
       </p>
 
       <section className="mt-10">
-        <h2 className="font-display text-2xl text-white">Convites</h2>
+        <h2 className="font-display text-2xl text-white">Link do cadastro</h2>
         <div className="mt-4">
-          <AssociateInviteDesk
-            invites={invites.map((invite) => ({
-              id: invite.id,
-              label: invite.label,
-              url: absoluteUrl(`/convite/${invite.token}`),
-              enabled: invite.enabled,
-              open: inviteIsOpen(invite),
-              expiresLabel: invite.expiresAt ? `Até ${dayLabel(invite.expiresAt)}` : "Sem prazo",
-              count: invite._count.applications,
-            }))}
-          />
+          <AssociateInviteDesk url={absoluteUrl("/convite")} />
         </div>
       </section>
 
