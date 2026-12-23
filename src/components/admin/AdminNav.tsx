@@ -31,6 +31,7 @@ export async function AdminNav() {
       label: "Acervo",
       links: [
         { href: "/admin/midia", label: "Imagens", match: "prefix" },
+        { href: "/admin/instagram", label: "Instagram", match: "prefix" },
         { href: "/admin/redes", label: "Redes", match: "prefix" },
       ],
     });
