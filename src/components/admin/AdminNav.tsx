@@ -44,6 +44,9 @@ export async function AdminNav() {
       label: "Administração",
       links: [
         { href: "/admin/associados", label: "Associados", match: "prefix" },
+        { href: "/admin/carteira", label: "Para Carteira", match: "prefix" },
+        { href: "/admin/coluna", label: "Para Coluna", match: "prefix" },
+        { href: "/admin/qr", label: "Para QR Code", match: "prefix" },
         { href: "/admin/usuarios", label: "Contas", match: "prefix" },
         { href: "/admin/mensagens", label: "Caixa", match: "prefix" },
         { href: "/admin/newsletter", label: "Newsletter", match: "prefix" },

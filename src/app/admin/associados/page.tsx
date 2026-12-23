@@ -2,6 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { AssociateDeskLock, AssociateGateForm } from "@/components/admin/AssociateGateForm";
+import {
+  AssociateCardList,
+  AssociateColumnList,
+  AssociateQrList,
+} from "@/components/admin/AssociateOpenLists";
 import { AssociateInviteDesk } from "@/components/admin/AssociateInviteDesk";
 import {
   associateChecklist,
@@ -57,6 +62,29 @@ export default async function AssociatesAdminPage({
           redação não abre esta parte.
         </p>
         <AssociateGateForm />
+        <p className="mt-10 max-w-2xl text-sm leading-relaxed text-mist-muted">
+          Estas listas ficam abertas para qualquer admin, sem a senha das fichas.
+        </p>
+        <div className="mt-8 space-y-12">
+          <section>
+            <h2 className="font-display text-2xl text-white">Para Carteira</h2>
+            <div className="mt-4">
+              <AssociateCardList />
+            </div>
+          </section>
+          <section>
+            <h2 className="font-display text-2xl text-white">Para Coluna</h2>
+            <div className="mt-4">
+              <AssociateColumnList />
+            </div>
+          </section>
+          <section>
+            <h2 className="font-display text-2xl text-white">Para QR Code</h2>
+            <div className="mt-4">
+              <AssociateQrList />
+            </div>
+          </section>
+        </div>
       </div>
     );
   }
