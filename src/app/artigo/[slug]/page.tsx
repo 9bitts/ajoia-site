@@ -9,6 +9,7 @@ import { ArticleShare } from "@/components/ArticleShare";
 import { JsonLd } from "@/components/JsonLd";
 import { sidebarAds } from "@/data/ads";
 import { sectionHref } from "@/data/site";
+import { ArticleSupportNote } from "@/components/ArticleSupportNote";
 import { AuthorNote } from "@/components/AuthorNote";
 import { ArticleGallery } from "@/components/ArticleGallery";
 import { ArticleHtml } from "@/components/ArticleHtml";
@@ -168,6 +169,7 @@ export default async function ArticlePage({ params }: Props) {
               ))
             )}
             <ArticleGallery items={gallery} />
+            <ArticleSupportNote />
             {author && <AuthorNote author={author} />}
           </div>
 

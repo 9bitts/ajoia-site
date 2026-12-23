@@ -343,6 +343,29 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   background: var(--line);
 }
 
+.article-support {
+  margin-top: 2.5rem;
+}
+
+.article-support-rule {
+  margin: 0;
+  height: 0;
+  border: 0;
+  border-top: 1.5px solid color-mix(in srgb, var(--text) 32%, transparent);
+}
+
+.article-support p,
+.prose-ajoia .article-support p {
+  margin: 1.15rem 0;
+  max-width: 100%;
+  font-family: var(--font-display), serif;
+  font-size: 1.05rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.65;
+  color: var(--text);
+}
+
 .prose-ajoia {
   overflow-wrap: anywhere;
   word-break: break-word;

@@ -4,7 +4,7 @@ import type { AuthorProfile } from "@/lib/articles";
 
 export function AuthorNote({ author }: { author: AuthorProfile }) {
   return (
-    <aside className="mt-10 flex gap-4 border-t border-[var(--line)] pt-6">
+    <aside className="mt-6 flex gap-4">
       <Link href={`/colunistas/${author.slug}`} className="shrink-0">
         <ColumnistAvatar name={author.name} avatarUrl={author.avatarUrl} />
       </Link>
