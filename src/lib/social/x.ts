@@ -25,7 +25,7 @@ export function xAuthorizeUrl(input: {
     response_type: "code",
     client_id: cfg.clientId,
     redirect_uri: input.redirectUri,
-    scope: "tweet.read tweet.write users.read offline.access",
+    scope: "tweet.read tweet.write users.read media.write offline.access",
     state: input.nonce,
     code_challenge: input.challenge,
     code_challenge_method: "S256",
@@ -33,10 +33,17 @@ export function xAuthorizeUrl(input: {
   return `https://x.com/i/oauth2/authorize?${params}`;
 }
 
-function xFailure(status: number, json: { detail?: string; title?: string; errors?: { message?: string }[] }) {
+function xFailure(
+  status: number,
+  json: { detail?: string; title?: string; errors?: { message?: string }[] },
+  media = false,
+) {
   const detail = json.detail || json.errors?.[0]?.message || json.title || "";
   if (status === 402 || /credit|payment|spend|billing|funding/i.test(detail)) {
     return "O X não publicou. Compre créditos na conta de desenvolvedor. Post com link é cobrado à parte.";
+  }
+  if (media && (status === 403 || /media\.write|forbidden|not authorized/i.test(detail))) {
+    return "O X precisa ser conectado de novo em Redes para enviar a imagem.";
   }
   if (detail) return `X: ${detail.replace(/\s+/g, " ").slice(0, 240)}`;
   return "O X recusou a publicação.";
@@ -107,7 +114,45 @@ export async function xProfile(token: string) {
   return { id: json.data.id, username: json.data.username };
 }
 
-export async function createXPost(token: string, text: string, username: string) {
+export async function uploadXImage(token: string, jpeg: Buffer) {
+  if (jpeg.length > 5 * 1024 * 1024) {
+    throw new SocialError("A arte do X passou de 5 MB. Baixe a imagem e publique pelo app.");
+  }
+  const body = new FormData();
+  body.set("media_category", "tweet_image");
+  body.set("media_type", "image/jpeg");
+  body.set("media", new Blob([new Uint8Array(jpeg)], { type: "image/jpeg" }), "x.jpg");
+
+  let res: Response;
+  try {
+    res = await fetch("https://api.x.com/2/media/upload", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch {
+    throw new SocialError("O X demorou para receber a imagem. Tente de novo.");
+  }
+  const json = (await res.json().catch(() => ({}))) as {
+    data?: { id?: string };
+    media_id_string?: string;
+    detail?: string;
+    title?: string;
+    errors?: { message?: string }[];
+  };
+  if (res.status === 401) throw new TokenExpired("A sessão do X expirou. Conecte de novo em Redes.");
+  const id = json.data?.id || json.media_id_string;
+  if (!res.ok || !id) throw new SocialError(xFailure(res.status, json, true));
+  return id;
+}
+
+export async function createXPost(
+  token: string,
+  text: string,
+  username: string,
+  mediaId?: string,
+) {
   let res: Response;
   try {
     res = await fetch("https://api.x.com/2/tweets", {
@@ -116,7 +161,7 @@ export async function createXPost(token: string, text: string, username: string)
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify(mediaId ? { text, media: { media_ids: [mediaId] } } : { text }),
       signal: AbortSignal.timeout(20000),
     });
   } catch {

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const OK: Record<string, string> = {
   meta: "Facebook conectado. Essa Página não tem Instagram profissional vinculado. Vincule a conta à Página e autorize de novo.",
   meta_ig: "Facebook e Instagram conectados.",
-  x: "X conectado.",
+  x: "X conectado. A sessão X do admin já pode enviar a arte junto com o texto.",
 };
 
 const ERRO: Record<string, string> = {

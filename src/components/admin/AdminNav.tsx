@@ -32,6 +32,7 @@ export async function AdminNav() {
       links: [
         { href: "/admin/midia", label: "Imagens", match: "prefix" },
         { href: "/admin/instagram", label: "Instagram", match: "prefix" },
+        { href: "/admin/x", label: "X", match: "prefix" },
         { href: "/admin/redes", label: "Redes", match: "prefix" },
       ],
     });
