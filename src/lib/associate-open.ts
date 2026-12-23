@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { cardGaps, type CardGap } from "@/lib/associate-card";
 import { associateCategoryLabel, formatCpf } from "@/lib/associate";
 import { prisma } from "@/lib/db";
 import { absoluteUrl } from "@/lib/site-url";
@@ -11,6 +12,8 @@ export type OpenAssociate = {
   fullName: string;
   category: string;
   profession: string;
+  professionalRegistry: string;
+  registryEntity: string;
   cpf: string;
   nationality: string;
   birthplace: string;
@@ -24,6 +27,7 @@ export type OpenAssociate = {
   qrPath: string;
   qrUrl: string;
   deceased: boolean;
+  cardGaps: CardGap[];
 };
 
 function columnPortrait(slug: string | undefined, avatarUrl: string | null | undefined) {
@@ -62,6 +66,8 @@ export async function loadOpenAssociates(): Promise<OpenAssociate[]> {
       bio: true,
       photoCardKey: true,
       photoColumnKey: true,
+      professionalRegistry: true,
+      registryEntity: true,
       deceased: true,
       user: { select: { avatarUrl: true, slug: true } },
     },
@@ -80,6 +86,8 @@ export async function loadOpenAssociates(): Promise<OpenAssociate[]> {
         fullName: row.fullName,
         category: associateCategoryLabel(row.category) || "Sem categoria",
         profession: row.profession,
+        professionalRegistry: row.professionalRegistry,
+        registryEntity: row.registryEntity,
         cpf: row.cpf ? formatCpf(row.cpf) : "",
         nationality: row.nationality,
         birthplace: row.birthplace,
@@ -93,6 +101,7 @@ export async function loadOpenAssociates(): Promise<OpenAssociate[]> {
         qrPath,
         qrUrl: absoluteUrl(qrPath),
         deceased: row.deceased,
+        cardGaps: cardGaps(row),
       };
     })
     .sort((left, right) => {

@@ -15,6 +15,8 @@ export default async function AssociateCardPage() {
       <h1 className="mt-2 font-display text-4xl text-white">Para Carteira</h1>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-mist-muted">
         Dados da carteira de cada associado recebido. Qualquer admin vê esta lista, sem a senha das fichas.
+        Quando a ficha está completa, a carteirinha pode ser baixada para a gráfica, com frente, verso e marcas de corte.
+        O que falta aparece em vermelho e pode ser preenchido aqui.
       </p>
       <div className="mt-8">
         <AssociateCardList />
