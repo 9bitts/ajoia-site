@@ -135,7 +135,7 @@ export default async function ArticlePage({ params }: Props) {
           </header>
 
           <figure className="mt-8">
-            <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-[var(--bg-soft)] sm:aspect-[16/8]">
+            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-[var(--bg-soft)]">
               {image && (
                 <Image
                   src={image}

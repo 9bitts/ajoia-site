@@ -7,6 +7,7 @@ import {
   sanitizeArticleHtml,
 } from "@/lib/article-html";
 import { prisma } from "@/lib/db";
+import { saoPauloDay } from "@/lib/format";
 import { collectedArticleBody, isCollectedArticle } from "@/lib/intake-html";
 import { getSectionImage } from "@/lib/images";
 import {
@@ -61,8 +62,7 @@ export type MoreArticleCard = {
 type ArticleWithAuthor = Article & { author: User };
 
 function toDateIso(date: Date | null | undefined) {
-  if (!date) return new Date().toISOString().slice(0, 10);
-  return date.toISOString().slice(0, 10);
+  return saoPauloDay((date ?? new Date()).toISOString());
 }
 
 export function mapArticle(article: ArticleWithAuthor): PublicArticle {

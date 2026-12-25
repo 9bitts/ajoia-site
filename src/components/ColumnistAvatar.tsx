@@ -25,7 +25,7 @@ export function ColumnistAvatar({ name, avatarUrl, size = "md", className = "" }
           alt={name}
           fill
           sizes={size === "lg" ? "112px" : "56px"}
-          className="object-cover"
+          className="object-cover object-top"
         />
       </div>
     );

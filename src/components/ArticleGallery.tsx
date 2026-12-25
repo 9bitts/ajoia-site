@@ -17,13 +17,14 @@ export function ArticleGallery({ items }: { items: Slide[] }) {
 
   return (
     <figure className="mt-10">
-      <div className="relative aspect-[3/2] overflow-hidden rounded-2xl bg-[var(--bg-soft)]">
+      <div className="relative flex max-h-[80vh] min-h-[220px] items-center justify-center overflow-hidden rounded-2xl bg-[var(--bg-soft)]">
         <Image
           src={item.url}
           alt={item.caption || "Foto da galeria"}
-          fill
+          width={1600}
+          height={1200}
           sizes="(max-width: 1024px) 100vw, 66vw"
-          className="object-cover"
+          className="h-auto max-h-[80vh] w-full object-contain"
         />
         {many && (
           <>

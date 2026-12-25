@@ -23,7 +23,7 @@ export function HeroFeature({ lead, side, latest }: Props) {
     <section className="mx-auto grid max-w-content gap-8 px-4 pt-6 sm:px-5 lg:grid-cols-12 lg:pt-8">
       <div className="min-w-0 lg:col-span-8">
         <Link href={`/artigo/${lead.slug}`} className="group block">
-          <div className="relative flex min-h-[340px] flex-col justify-end overflow-hidden rounded-2xl bg-[#1a1a1d] sm:min-h-[440px] lg:min-h-[520px]">
+          <div className="relative flex aspect-[16/10] min-h-[280px] flex-col justify-end overflow-hidden rounded-2xl bg-[#1a1a1d]">
             {lead.image && (
               <Image
                 src={lead.image}
