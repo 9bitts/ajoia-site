@@ -8,8 +8,9 @@ import { syncArticleSurfaces } from "@/lib/article-publish";
 import { recordAudit } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { resolveArticleStatus } from "@/lib/editorial";
-import { replaceArticleGallery, galleryJson, sanitizeGallery } from "@/lib/gallery";
+import { parseGalleryJson, replaceArticleGallery, galleryJson, sanitizeGallery } from "@/lib/gallery";
 import { imageUrlError } from "@/lib/image-url";
+import { collectUploadUrls, releaseUnusedUploads } from "@/lib/media";
 import { sendPortalMail } from "@/lib/mail";
 import { announcePublishedArticle } from "@/lib/news-alert";
 import { clientIp } from "@/lib/rate-limit";
@@ -337,7 +338,11 @@ export async function DELETE(req: Request, { params }: Params) {
   const { id } = await params;
   const existing = await prisma.article.findUnique({
     where: { id },
-    include: { author: { select: { slug: true } } },
+    include: {
+      author: { select: { slug: true } },
+      gallery: { select: { url: true } },
+      revision: { select: { imageUrl: true, body: true, galleryJson: true } },
+    },
   });
   if (!existing) {
     return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
@@ -352,7 +357,27 @@ export async function DELETE(req: Request, { params }: Params) {
     );
   }
 
+  const uploadUrls = collectUploadUrls({
+    imageUrl: existing.imageUrl,
+    body: existing.body,
+    galleryUrls: [
+      ...existing.gallery.map((item) => item.url),
+      ...(existing.revision
+        ? [
+            existing.revision.imageUrl || "",
+            ...parseGalleryJson(existing.revision.galleryJson).map((item) => item.url),
+          ]
+        : []),
+    ],
+  });
+  if (existing.revision?.body) {
+    uploadUrls.push(
+      ...collectUploadUrls({ body: existing.revision.body }).filter((url) => !uploadUrls.includes(url)),
+    );
+  }
+
   await prisma.article.delete({ where: { id } });
+  await releaseUnusedUploads(uploadUrls);
   await recordAudit({
     action: "article.delete",
     actorId: session.user.id,

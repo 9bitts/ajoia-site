@@ -89,6 +89,7 @@ export default async function PendingPage({ searchParams }: Props) {
         <ArticleTable
           rows={rows}
           showAuthor
+          allowDelete
           empty="Nenhuma matéria fora do ar."
         />
       </div>

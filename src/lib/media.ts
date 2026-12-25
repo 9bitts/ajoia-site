@@ -122,3 +122,44 @@ export async function deleteMediaFile(url: string) {
   }
   await unlink(path.join(getUploadDir(), filename)).catch(() => undefined);
 }
+
+const UPLOAD_FILE = /\/uploads\/[a-zA-Z0-9._-]+\.(?:jpe?g|png|webp|gif|avif|mp4|webm)/gi;
+
+export function collectUploadUrls(input: {
+  imageUrl?: string | null;
+  body?: string | null;
+  galleryUrls?: string[];
+}) {
+  const urls = new Set<string>();
+  const add = (value: string | null | undefined) => {
+    if (!value) return;
+    const clean = value.split("?")[0] || "";
+    if (clean.startsWith("/uploads/")) urls.add(clean);
+    for (const match of value.matchAll(UPLOAD_FILE)) urls.add(match[0]);
+  };
+  add(input.imageUrl);
+  add(input.body);
+  for (const url of input.galleryUrls || []) add(url);
+  return [...urls];
+}
+
+export async function releaseUnusedUploads(urls: string[]) {
+  for (const url of urls) {
+    if (!url.startsWith("/uploads/")) continue;
+    const usages = await mediaUsages(url);
+    if (usages.articles.length > 0 || usages.users.length > 0) continue;
+    const revision = await prisma.articleRevision.findFirst({
+      where: {
+        OR: [
+          { imageUrl: url },
+          { body: { contains: url } },
+          { galleryJson: { contains: url } },
+        ],
+      },
+      select: { id: true },
+    });
+    if (revision) continue;
+    await deleteMediaFile(url);
+    await prisma.mediaAsset.deleteMany({ where: { url } });
+  }
+}

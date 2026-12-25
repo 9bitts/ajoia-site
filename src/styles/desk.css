@@ -819,6 +819,24 @@ button.desk-filter {
   text-transform: uppercase;
 }
 
+.desk-table .desk-delete {
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--status-danger);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.desk-table .desk-delete:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .desk-empty {
   padding: 2rem 1rem;
   border: 1px solid var(--line);

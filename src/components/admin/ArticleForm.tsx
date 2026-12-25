@@ -279,7 +279,8 @@ export function ArticleForm({
     if (!articleId || !confirm("Excluir este artigo?")) return;
     const res = await fetch(`/api/articles/${articleId}`, { method: "DELETE" });
     if (res.ok) {
-      router.push("/admin");
+      const unpublished = form.status !== "PUBLISHED";
+      router.push(isAdmin && unpublished ? "/admin/pendencias" : "/admin");
       router.refresh();
     }
   }

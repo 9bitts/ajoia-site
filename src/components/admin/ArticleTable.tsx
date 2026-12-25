@@ -31,11 +31,13 @@ export function ArticleTable({
   rows,
   showAuthor = false,
   showSocial = false,
+  allowDelete = false,
   empty,
 }: {
   rows: ArticleRow[];
   showAuthor?: boolean;
   showSocial?: boolean;
+  allowDelete?: boolean;
   empty: string;
 }) {
   if (rows.length === 0) {
@@ -52,6 +54,7 @@ export function ArticleTable({
             <th>Status</th>
             {showAuthor && <th>Colunista</th>}
             <th>Data</th>
+            {allowDelete && <th>Ação</th>}
           </tr>
         </thead>
         <tbody>
@@ -77,6 +80,8 @@ export function ArticleTable({
               }
               whenLabel={when(article)}
               late={article.late}
+              articleId={article.id}
+              canDelete={allowDelete}
             />
           ))}
         </tbody>
