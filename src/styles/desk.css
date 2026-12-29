@@ -1330,3 +1330,201 @@ button.desk-filter {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+/* Preparo para o Google e números do Search Console. */
+[data-tone="good"] { --status: var(--status-live); }
+[data-tone="fair"] { --status: var(--status-queue); }
+[data-tone="weak"] { --status: var(--status-danger); }
+[data-tone="off"] { --status: var(--status-draft); }
+
+.desk-seo-badge {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-seo {
+  scroll-margin-top: 5rem;
+  min-width: 0;
+}
+
+.desk-seo-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.desk-seo-strip a {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+}
+
+.desk-seo-strip a:hover {
+  color: var(--gold);
+}
+
+.desk-seo-strip strong {
+  color: var(--text);
+}
+
+.desk-seo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.desk-seo-score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+}
+
+.desk-seo-score strong {
+  color: var(--status);
+  font-family: var(--font-display), serif;
+  font-size: 2rem;
+  font-weight: 520;
+  line-height: 1;
+}
+
+.desk-seo-score .desk-seo-badge {
+  margin-left: 0.6rem;
+}
+
+.desk-seo-bar {
+  height: 6px;
+  margin-top: 0.7rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.desk-seo-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--status);
+  transition: width 0.2s ease;
+}
+
+.desk-seo-checks li::before {
+  min-width: 4.4rem;
+}
+
+.desk-seo-checks li[data-state="adjust"]::before {
+  content: "Ajustar";
+  color: var(--status-queue);
+}
+
+.desk-seo-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.desk-seo-points {
+  flex: 0 0 auto;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.desk-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1rem 0 0;
+}
+
+.desk-figures dt {
+  display: block;
+  margin: 0 0 0.45rem;
+}
+
+.desk-figures dd {
+  margin: 0;
+}
+
+.desk-figures .desk-tally-num {
+  display: block;
+  font-size: 1.8rem;
+}
+
+.desk-figures .desk-trend {
+  display: block;
+  margin-top: 0.35rem;
+}
+
+@media (min-width: 720px) {
+  .desk-figures {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.desk-trend {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.desk-trend[data-up="true"] {
+  color: var(--status-live);
+}
+
+.desk-trend[data-up="false"] {
+  color: var(--status-danger);
+}
+
+.desk-table td.desk-strong {
+  color: var(--text);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.desk-sub {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+}
+
+.desk-inline,
+.desk-setup a {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.desk-setup summary {
+  cursor: pointer;
+}
+
+.desk-setup ol {
+  display: grid;
+  gap: 0.7rem;
+  margin: 1rem 0 0;
+  padding-left: 1.3rem;
+  list-style: decimal;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.desk-setup code {
+  color: var(--text);
+  font-size: 0.85em;
+  overflow-wrap: anywhere;
+}

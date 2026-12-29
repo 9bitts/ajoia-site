@@ -9,6 +9,7 @@ import { loadNewsroom } from "@/lib/desk";
 import { redirect } from "next/navigation";
 import { accountId } from "@/lib/account-id";
 import { prisma } from "@/lib/db";
+import { withSearch } from "@/lib/search-desk";
 import { articleStatuses, type ArticleStatusValue } from "@/lib/editorial";
 
 export const dynamic = "force-dynamic";
@@ -98,7 +99,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
           <StatusFilters base="/admin" current={status || ""} q={q} />
         </div>
         <div className="mt-6">
-          <ArticleTable rows={rows} empty="Nenhuma matéria ainda." />
+          <ArticleTable rows={await withSearch(rows, articles)} empty="Nenhuma matéria ainda." />
         </div>
       </div>
     );
@@ -209,7 +210,7 @@ export default async function AdminDashboardPage({ searchParams }: Props) {
           <h2 className="kicker">Matérias</h2>
           <div className="mt-3">
             <ArticleTable
-              rows={matchRows}
+              rows={await withSearch(matchRows, matches)}
               showAuthor
               showSocial
               empty="Nenhuma matéria com esse termo."

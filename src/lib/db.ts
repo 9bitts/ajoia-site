@@ -20,4 +20,7 @@ if (
   void import("@/lib/intake-schedule").then(({ startIntakeSchedule }) => {
     startIntakeSchedule();
   });
+  void import("@/lib/search-schedule").then(({ startSearchSchedule }) => {
+    startSearchSchedule();
+  });
 }

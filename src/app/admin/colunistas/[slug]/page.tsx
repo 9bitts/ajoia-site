@@ -7,6 +7,7 @@ import { AdminSearch, StatusFilters } from "@/components/admin/AdminSearch";
 import { ColumnistProfileForm } from "@/components/admin/ColumnistProfileForm";
 import { UserAccessRow } from "@/components/admin/UserAccessRow";
 import { prisma } from "@/lib/db";
+import { withSearch } from "@/lib/search-desk";
 import { articleStatuses, type ArticleStatusValue } from "@/lib/editorial";
 import { formatDate } from "@/lib/format";
 
@@ -118,7 +119,7 @@ export default async function ColumnistDeskPage({ params, searchParams }: Props)
 
       <div className="mt-6">
         <ArticleTable
-          rows={rows}
+          rows={await withSearch(rows, articles)}
           showSocial
           empty={
             q || status

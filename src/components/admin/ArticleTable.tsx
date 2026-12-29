@@ -1,6 +1,8 @@
 import { ArticleClickRow } from "@/components/admin/ArticleClickRow";
 import { articleStatusLabel, type ArticleStatusValue } from "@/lib/editorial";
 import { saoPauloDay, formatDate } from "@/lib/format";
+import type { RowSearch } from "@/lib/search-desk";
+import { formatPosition } from "@/lib/search-metrics";
 import { isSectionSlug, sectionMeta } from "@/lib/sections";
 
 export type ArticleRow = {
@@ -15,6 +17,7 @@ export type ArticleRow = {
   authorSlug?: string;
   whenLabel?: string;
   late?: boolean;
+  search?: RowSearch;
 };
 
 function sectionLabel(section: string) {
@@ -44,6 +47,9 @@ export function ArticleTable({
     return <p className="desk-empty">{empty}</p>;
   }
 
+  const showPrep = rows.some((row) => row.search);
+  const showPosition = rows.some((row) => row.search?.position !== undefined);
+
   return (
     <div className="desk-table desk-table-stack">
       <table>
@@ -53,6 +59,8 @@ export function ArticleTable({
             <th>Seção</th>
             <th>Status</th>
             {showAuthor && <th>Colunista</th>}
+            {showPrep && <th title="Nota interna de preparo para o Google">Preparo</th>}
+            {showPosition && <th title="Posição média no Google nos últimos 28 dias">Google</th>}
             <th>Data</th>
             {allowDelete && <th>Ação</th>}
           </tr>
@@ -77,6 +85,16 @@ export function ArticleTable({
                 showAuthor && article.authorSlug
                   ? `/admin/colunistas/${article.authorSlug}`
                   : null
+              }
+              prep={showPrep ? (article.search ?? null) : undefined}
+              position={
+                !showPosition
+                  ? undefined
+                  : article.search?.position === undefined
+                    ? "—"
+                    : article.search.position === null
+                      ? "sem dados"
+                      : formatPosition(article.search.position)
               }
               whenLabel={when(article)}
               late={article.late}

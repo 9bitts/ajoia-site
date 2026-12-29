@@ -71,6 +71,7 @@ model Article {
   revision ArticleRevision?
   socialPosts SocialPublication[]
   gallery ArticleGalleryImage[]
+  searchStats ArticleSearchStats?
 
   @@index([status, publishedAt])
   @@index([status, noindex, publishedAt])
@@ -97,6 +98,31 @@ model ArticleRevision {
   galleryJson       String   @default("[]")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+/// Números do Google Search Console de uma matéria, nos últimos 28 dias fechados.
+model ArticleSearchStats {
+  articleId           String  @id
+  article             Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  clicks              Int     @default(0)
+  impressions         Int     @default(0)
+  position            Float   @default(0)
+  previousClicks      Int     @default(0)
+  previousImpressions Int     @default(0)
+  previousPosition    Float?
+  /// [{ query, clicks, impressions, position }]
+  queriesJson         String  @default("[]")
+}
+
+/// Estado da coleta diária do Search Console. Uma linha só, id "google".
+model SearchConsoleSync {
+  id          String    @id @default("google")
+  property    String    @default("")
+  startDate   String    @default("")
+  endDate     String    @default("")
+  syncedAt    DateTime?
+  attemptedAt DateTime?
+  error       String    @default("")
 }
 
 model ArticleGalleryImage {

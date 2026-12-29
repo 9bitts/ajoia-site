@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { ArticleTable, type ArticleRow } from "@/components/admin/ArticleTable";
 import { prisma } from "@/lib/db";
+import { withSearch } from "@/lib/search-desk";
 import { ageLabel, waitedTooLong } from "@/lib/desk";
 import { formatDate, saoPauloDay } from "@/lib/format";
 import type { ArticleStatus } from "@prisma/client";
@@ -87,7 +88,7 @@ export default async function PendingPage({ searchParams }: Props) {
       </div>
       <div className="mt-6">
         <ArticleTable
-          rows={rows}
+          rows={await withSearch(rows, articles)}
           showAuthor
           allowDelete
           empty="Nenhuma matéria fora do ar."

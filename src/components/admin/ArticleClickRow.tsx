@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SeoBadge } from "@/components/admin/SeoBadge";
 import type { ArticleStatusValue } from "@/lib/editorial";
+import type { SeoTone } from "@/lib/seo-score";
 
 function tone(status: ArticleStatusValue) {
   if (status === "PUBLISHED") return "published";
@@ -21,6 +23,8 @@ export function ArticleClickRow({
   statusLabel,
   authorName,
   authorHref,
+  prep,
+  position,
   whenLabel,
   late = false,
   articleId,
@@ -35,6 +39,8 @@ export function ArticleClickRow({
   statusLabel: string;
   authorName?: string;
   authorHref?: string | null;
+  prep?: { score: number; tone: SeoTone } | null;
+  position?: string;
   whenLabel: string;
   late?: boolean;
   articleId?: string;
@@ -101,6 +107,12 @@ export function ArticleClickRow({
           )}
         </td>
       )}
+      {prep !== undefined && (
+        <td data-label="Preparo">
+          {prep ? <SeoBadge score={prep.score} tone={prep.tone} /> : "—"}
+        </td>
+      )}
+      {position !== undefined && <td data-label="Posição no Google">{position}</td>}
       <td data-label="Data" className={late ? "desk-late" : undefined}>
         {whenLabel}
       </td>

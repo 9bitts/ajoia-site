@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { ArticleTable, type ArticleRow } from "@/components/admin/ArticleTable";
 import { AdminSearch, StatusFilters } from "@/components/admin/AdminSearch";
 import { prisma } from "@/lib/db";
+import { withSearch } from "@/lib/search-desk";
 import { articleStatuses, type ArticleStatusValue } from "@/lib/editorial";
 
 export const dynamic = "force-dynamic";
@@ -116,7 +117,7 @@ export default async function AllArticlesPage({ searchParams }: Props) {
 
       <div className="mt-6">
         <ArticleTable
-          rows={rows}
+          rows={await withSearch(rows, articles)}
           showAuthor
           showSocial
           empty={q || status ? "Nenhuma matéria com esse filtro." : "Nenhuma matéria ainda."}

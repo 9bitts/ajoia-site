@@ -2,7 +2,10 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { accountId } from "@/lib/account-id";
 import { ArticleForm } from "@/components/admin/ArticleForm";
+import { ArticleSearchPanel } from "@/components/admin/ArticleSearchPanel";
 import { SocialPublish } from "@/components/admin/SocialPublish";
+import { loadArticleSearch } from "@/lib/search-desk";
+import { formatCount, formatPosition } from "@/lib/search-metrics";
 import { listAssignableColumnists } from "@/lib/article-author";
 import { prisma } from "@/lib/db";
 import { networkLabels } from "@/lib/desk";
@@ -39,7 +42,7 @@ export default async function EditArticlePage({ params }: Props) {
   }
 
   const isAdmin = session.user.role === "ADMIN";
-  const [me, revision, columnists, socialPosts, editionHit] = await Promise.all([
+  const [me, revision, columnists, socialPosts, editionHit, search] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: { approved: true },
@@ -61,6 +64,7 @@ export default async function EditArticlePage({ params }: Props) {
           select: { id: true },
         })
       : Promise.resolve(null),
+    article.status === "PUBLISHED" ? loadArticleSearch(article.id) : Promise.resolve(null),
   ]);
   const authorOptions = columnists.some((columnist) => columnist.id === article.author.id)
     ? columnists
@@ -124,6 +128,24 @@ export default async function EditArticlePage({ params }: Props) {
               ? {
                   networks: networkLabels(socialPosts.map((post) => post.network)),
                   inEdition: Boolean(editionHit),
+                }
+              : null
+          }
+          search={
+            search
+              ? {
+                  summary: search.stats
+                    ? `posição ${formatPosition(search.stats.position)} · ${formatCount(search.stats.clicks)} ${search.stats.clicks === 1 ? "clique" : "cliques"}`
+                    : search.sync.configured
+                      ? "sem números ainda"
+                      : "não ligado",
+                  panel: (
+                    <ArticleSearchPanel
+                      search={search}
+                      isAdmin={isAdmin}
+                      noindex={article.noindex}
+                    />
+                  ),
                 }
               : null
           }

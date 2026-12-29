@@ -1,7 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { SeoBadge } from "@/components/admin/SeoBadge";
+import { SeoPrep } from "@/components/admin/SeoPrep";
+import { seoScore } from "@/lib/seo-score";
 import {
   fitSearchText,
   fitSearchTitle,
@@ -89,6 +92,7 @@ type Props = {
   author?: { name: string; email: string; approved: boolean } | null;
   columnists?: ColumnistOption[];
   circulation?: Circulation | null;
+  search?: { summary: string; panel: ReactNode } | null;
 };
 
 export function ArticleForm({
@@ -101,6 +105,7 @@ export function ArticleForm({
   author,
   columnists = [],
   circulation = null,
+  search = null,
 }: Props) {
   const router = useRouter();
   const [form, setForm] = useState(initial);
@@ -285,6 +290,12 @@ export function ArticleForm({
     }
   }
 
+  const { title, dek, body, section, imageUrl, imageAlt, seoTitle, seoDescription, noindex } = form;
+  const prep = useMemo(
+    () => seoScore({ title, dek, body, section, imageUrl, imageAlt, seoTitle, seoDescription, noindex }),
+    [title, dek, body, section, imageUrl, imageAlt, seoTitle, seoDescription, noindex]
+  );
+
   const gaps = publishAttempt ? publishGaps(gapInput(form, Boolean(isAdmin))) : [];
   const missing = new Set(gaps.map((gap) => gap.field));
   const fieldClass = (field: PublishGap["field"], extra = "") =>
@@ -368,6 +379,16 @@ export function ArticleForm({
           </button>
         </div>
       )}
+      <nav className="desk-seo-strip" aria-label="Resumo de busca">
+        <a href="#preparo">
+          Preparo para o Google <SeoBadge score={prep.score} tone={prep.tone} />
+        </a>
+        {search && (
+          <a href="#google">
+            No Google <strong>{search.summary}</strong>
+          </a>
+        )}
+      </nav>
       <div className="grid gap-5">
         {isAdmin && (
           <label className="block">
@@ -749,7 +770,10 @@ export function ArticleForm({
                 : slugify(form.title) || "endereco-gerado-do-titulo"
             }
           />
+          <SeoPrep result={prep} />
         </div>
+
+        {search?.panel}
 
         {isAdmin && (
           <label className="flex items-start gap-2 text-sm text-mist-muted">
