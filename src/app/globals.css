@@ -500,6 +500,15 @@ html[data-theme="light"] .on-dark .brand-logo-img {
   margin: 1.5rem 0;
 }
 
+/* The author photo sits inside the article body but must fill its circle. */
+.prose-ajoia .columnist-avatar img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  margin: 0;
+  border-radius: 0;
+}
+
 .prose-ajoia figure img,
 .prose-ajoia figure video {
   margin: 0;

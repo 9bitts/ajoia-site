@@ -18,7 +18,7 @@ export function ColumnistAvatar({ name, avatarUrl, size = "md", className = "" }
   if (avatarUrl) {
     return (
       <div
-        className={`relative aspect-square shrink-0 overflow-hidden rounded-full border-2 border-gold ${box} ${className}`}
+        className={`columnist-avatar relative aspect-square shrink-0 overflow-hidden rounded-full border-2 border-gold ${box} ${className}`}
       >
         <Image
           src={avatarUrl}
